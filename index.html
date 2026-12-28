@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ほしあつめタイピング</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 90%,#5241a4,transparent 75%),linear-gradient(#10163e,#242566);color:white;font: bold 18px "Hiragino Maru Gothic ProN",sans-serif;min-height:100vh;text-align:center}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle,#fffb 1px,transparent 1.7px) 0 0/107px 87px,radial-gradient(circle,#b6ceff88 1px,transparent 2px) 34px 16px/73px 121px;z-index:-1}
+main{width:min(94%,900px);margin:auto;padding:3vh 0}header,nav,.row{display:flex;align-items:center;justify-content:center;gap:8px}header{justify-content:space-between}h1{font-size:clamp(16px,3vw,26px);margin:0}button,select{cursor:pointer;color:inherit;background:#30366d;border:1px solid #ffffff36;border-radius:22px;font:inherit;padding:9px 16px;font-size:15px}button:hover,select:hover{filter:brightness(1.2)}nav{margin:3vh auto 1vh;gap:4px}nav button{background:transparent;border:none;color:#c4c9f8}nav .on,#again{background:#ffda64;color:#392957;box-shadow:0 4px #dc9046}
+section{position:relative;isolation:isolate;padding:14px 0}svg{position:absolute;width:100%;height:100%;inset:0;z-index:-1}#stars{font:34px Arial;letter-spacing:7px;color:#8790cc}#stars b{color:#ffdf65;text-shadow:0 0 15px #ffa832}
+#word{font-size:29px;margin:14px 0}#letters{display:flex;justify-content:center;gap:6px;min-height:74px}span{font:900 clamp(24px,6vw,52px)/1.4 Arial;width:min(11vw,62px);background:#ffffff17;border-radius:14px;color:#c6cef8;align-self:center}.next{background:#ffdf66;color:#282257;box-shadow:0 5px #e99745;transform:translateY(-5px)}.done{color:#75eed6}
+#hint{color:#ffe99d;margin:18px 0 0;min-height:26px}
+#board{background:#111637a8;border:1px solid #ffffff30;border-radius:26px;padding:clamp(5px,2vw,20px);margin:1vh auto 18px;width:min(100%,800px)}
+.row{gap:min(.8vw,8px);margin:8px 0}.row button{width:9%;padding:0;height:clamp(34px,7.6vh,64px);font:900 clamp(14px,3vw,28px) Arial;background:#eff1ff;color:#343565;border-radius:11px;box-shadow:0 5px #9aa3d3}.row .lit{background:#ffdf66;box-shadow:0 5px #e99745,0 0 22px #ffe37399;transform:translateY(-3px)}
+small{color:#ced1ff;font-size:14px}#again{margin:12px;padding:12px 26px;font-size:19px}
+@media(max-width:600px){button,select{font-size:12px;padding:8px}svg{opacity:.55}#word{font-size:22px}#letters{min-height:54px}#hint{font-size:15px}}
+</style>
+<main>
+<header><h1>🌟 ほしあつめタイピング</h1><button id="sound">♪ おと OFF</button></header>
+<nav><button>① ひともじ</button><button>② ことば</button><button>③ ながいことば</button></nav>
+<section>
+<svg viewBox="0 0 900 260" aria-hidden="true">
+<defs><linearGradient id="p" x2=".3" y2="1"><stop stop-color="#ffb8bb"/><stop offset="1" stop-color="#b05de8"/></linearGradient></defs>
+<g transform="translate(114 120) rotate(-22)">
+<ellipse rx="103" ry="24" fill="none" stroke="#f9bb85" stroke-width="13"/>
+<circle r="65" fill="url(#p)"/><path d="M-103 0a103 24 0 0 0 206 0" fill="none" stroke="#ffda9a" stroke-width="13"/>
+<path d="M-38 -36Q-23 -52 0 -52" stroke="#ffded9" stroke-width="9" fill="none" stroke-linecap="round"/>
+</g>
+<g transform="translate(780 125) rotate(32)">
+<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -9;0 0" dur="4s" repeatCount="indefinite"/>
+<path fill="#ff9856" d="M-20 50Q-19 90 0 114Q19 90 20 50"/><path fill="#fff683" d="M-12 50L0 92L12 50"/>
+<path fill="#fc637c" d="M-28 0Q-64 16 -55 70L0 35L55 70Q64 16 28 0"/>
+<path fill="#f6f8ff" d="M0 -92Q-60 -42 -27 52H27Q60 -42 0 -92"/>
+<path fill="#ff6981" d="M0 -92Q-20 -75 -28 -52H28Q20 -75 0 -92"/>
+<circle r="25" fill="#838bd0"/><circle r="20" fill="#70e4ff"/><circle cx="-7" cy="-7" r="6" fill="white"/>
+<path d="M-26 53H26" stroke="#a6afe3" stroke-width="10"/>
+</g></svg>
+<div id="stars"></div><div id="word"></div><div id="letters"></div>
+<button hidden id="again">もういちど あそぶ</button>
+<p id="hint" aria-live="polite"></p></section>
+<div id="board"></div>
+<small>きいろの キーを おそう！　がめんを タッチしても あそべるよ</small>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const sets=[
+[...'AIUEO'].map(c=>['この キーは どこかな？',c]),
+[['🐱 ねこ','NEKO'],['🐶 いぬ','INU'],['🐻 くま','KUMA'],['⭐ ほし','HOSHI'],['🍑 もも','MOMO'],['🐙 たこ','TAKO'],['🌸 はな','HANA'],['🐜 あり','ARI']],
+[['🐰 うさぎ','USAGI'],['🍌 ばなな','BANANA'],['🚗 くるま','KURUMA'],['🐟 さかな','SAKANA'],['🍙 おにぎり','ONIGIRI'],['🌻 ひまわり','HIMAWARI'],['🍉 すいか','SUIKA']]]
+const tabs=[...document.querySelectorAll('nav button')],keys={}
+let level,deck,n,i,locked,audio,timer
+for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
+ const line=document.createElement('div')
+ line.className='row'
+ for(const c of row){
+  const key=keys[c]=document.createElement('button')
+  key.textContent=c
+  key.onclick=()=>type(c)
+  line.append(key)
+ }
+ el('board').append(line)
+}
+function start(l){
+ clearTimeout(timer)
+ level=l
+ tabs.forEach((b,k)=>b.classList.toggle('on',l===k))
+ deck=sets[l].slice()
+ for(let j=deck.length-1;j>0;j--){
+  const k=Math.floor(Math.random()*(j+1))
+  ;[deck[j],deck[k]]=[deck[k],deck[j]]
+ }
+ n=i=0
+ locked=false
+ draw()
+}
+function draw(){
+ const end=n===5
+ el('stars').innerHTML='<b>'+'★'.repeat(n)+'</b>'+'☆'.repeat(5-n)
+ el('again').hidden=!end
+ el('letters').hidden=end
+ el('letters').style.display=end?'none':'flex'
+ el('word').textContent=end?'🏆 ほし ５こ！':deck[n][0]
+ const s=end?'':deck[n][1]
+ el('letters').innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
+ for(const c in keys)keys[c].classList.toggle('lit',!locked&&s[i]===c)
+ el('hint').textContent=end?'やったね！ クリア！':locked?'すごい！ ほしを ゲット！':s[i]+' を おそう！'
+}
+function type(c){
+ if(locked||n===5)return
+ if(c!==deck[n][1][i]){
+  el('hint').textContent='おしい！ '+deck[n][1][i]+' を さがそう'
+  return
+ }
+ locked=++i===deck[n][1].length
+ if(audio){
+  const o=audio.createOscillator(),g=audio.createGain()
+  o.frequency.value=locked?880:550
+  g.gain.value=.08
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.2)
+  o.connect(g).connect(audio.destination)
+  o.start();o.stop(audio.currentTime+.21)
+ }
+ draw()
+ if(locked)timer=setTimeout(()=>{n++;i=0;locked=false;draw()},600)
+}
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(/^Key[A-Z]$/.test(e.code)){e.preventDefault();type(e.code.slice(-1))}
+})
+tabs.forEach((b,l)=>b.onclick=()=>start(l))
+el('again').onclick=()=>start(level)
+el('sound').onclick=()=>{
+ if(audio){audio.close();audio=null}else audio=new AudioContext()
+ el('sound').textContent='♪ おと '+(audio?'ON':'OFF')
+}
+start(0)
+</script></html>
