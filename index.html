@@ -55,9 +55,12 @@ main{padding:10px 0}nav{margin:8px auto}
 #word{margin:4px 0;font-size:23px}
 #hint{margin:6px auto;min-height:36px}
 @media(prefers-reduced-motion:no-preference){#result:not(:empty){animation:pop .4s}}
+header aside{display:flex;gap:6px}header button{padding:7px 11px}
+@media(max-width:540px){header{flex-wrap:wrap;gap:6px}header button{font-size:11px;padding:6px}}
 </style>
+<audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
-<header><h1>🏎️ ほしあつめレース</h1><button id="sound" aria-pressed="true">♪ おと ON</button></header>
+<header><h1>🏎️ ほしあつめレース</h1><aside><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
@@ -606,6 +609,7 @@ function effect(from,to,length){
 }
 function lose(){
  phase='lost'
+ syncMusic()
  remaining=0
  paint()
  clearMistake()
@@ -652,6 +656,7 @@ function start(){
  n=i=good=attempts=roundKeys=0
  locked=miss=false
  phase='ready'
+ syncMusic()
  course=deck.reduce((sum,w)=>sum+all[w].length*15,0)
  position=elapsed=0
  measureTrack()
@@ -733,11 +738,33 @@ function draw(){
   }
  }
 }
+const bgm=el('bgm')
+bgm.volume=.38
+let musicEnabled=true
+function syncMusic(){
+ if(!musicEnabled||phase!=='running'||pausedAt!==null){
+  if(!bgm.paused)bgm.pause()
+  return
+ }
+ bgm.play()?.catch(error=>{
+  if(error.name==='AbortError')return
+  musicEnabled=false
+  el('music').textContent='♫ BGM OFF'
+  el('music').setAttribute('aria-pressed','false')
+ })
+}
+el('music').onclick=()=>{
+ musicEnabled=!musicEnabled
+ el('music').textContent='♫ BGM '+(musicEnabled?'ON':'OFF')
+ el('music').setAttribute('aria-pressed',String(musicEnabled))
+ syncMusic()
+}
 let soundEnabled=true
 function type(c){
  if(pausedAt!==null||locked||n===deck.length||phase==='lost')return
  if(phase==='ready'){
   phase='running'
+ syncMusic()
   started=lastTick=performance.now()
   pulse()
  }
@@ -783,6 +810,7 @@ function type(c){
   window.cancelAnimationFrame?.(frame)
   if(n+1===deck.length){
    phase='won'
+ syncMusic()
    standings(true)
    if(place===1)stats.wins++
    el('call').textContent='きみは '+place+'い！'
@@ -833,6 +861,7 @@ el('play').onclick=()=>{
   lastTick=performance.now()
   pulse()
  }
+ syncMusic()
  draw()
 }
 el('resetLevel').onclick=()=>{
@@ -855,7 +884,7 @@ el('sound').onclick=()=>{
  soundEnabled=!soundEnabled
  if(!soundEnabled && audio){audio.close();audio=null}
  el('sound').setAttribute('aria-pressed',String(soundEnabled))
- el('sound').textContent='♪ おと '+(soundEnabled?'ON':'OFF')
+ el('sound').textContent='効果音 '+(soundEnabled?'ON':'OFF')
 }
 start()
 </script></html>
