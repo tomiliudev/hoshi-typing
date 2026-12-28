@@ -82,6 +82,27 @@ body.boss .lane:last-of-type{background:linear-gradient(90deg,#5e254f,#932e47)}
 #stopDay{background:#ffdf72;color:#302451}
 #daily[open]{animation:pop .42s}
 @media(prefers-reduced-motion:reduce){#daily[open]{animation:none}}
+details{padding:0 14px;margin:9px auto;border:1px solid #ffffff24;text-align:center}
+details:first-of-type{margin-top:18px}
+summary{text-align:left;padding:12px 0;color:#fcfcff;font-size:16px}
+details[open]{padding-bottom:15px}
+details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bottom:12px}
+#days div{white-space:pre-line;font-size:clamp(11px,2vw,15px)}
+#days div:last-child{outline:2px solid #ffdc69}
+#missionLog,#nextCar{color:#8df4dc}
+#fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,45%),1fr));gap:9px;margin-top:12px}
+#fleet button{border-radius:12px;padding:9px 2px;font-size:13px}
+#fleet svg{display:block;position:static;width:90px;height:46px;opacity:1;margin:auto}
+#fleet button:disabled{cursor:default;color:#c6c9e1;background:#20254a}
+#fleet button:disabled svg{filter:grayscale(1);opacity:.55}
+#fleet button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffe075;color:#ffe075}
+#fleet small{display:block;font-size:12px;margin-top:5px}
+#parents h3{font-size:15px;margin:12px auto 6px}
+#parents table{border-collapse:collapse;width:100%;font-size:clamp(11px,2vw,15px);font-variant-numeric:tabular-nums}
+#parents th{color:#8df4dc;background:#30366d}
+#parents td,#parents th{padding:6px 1px;border-bottom:1px solid #ffffff20}
+#parents small,#stamps small{font-size:12px}
+#results{font-size:14px;border-bottom:1px solid #ffffff24;padding-bottom:12px}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
@@ -112,9 +133,17 @@ body.boss .lane:last-of-type{background:linear-gradient(90deg,#5e254f,#932e47)}
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
-<details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
-<div id="days"></div><div id="missionLog"></div><div id="gifts"></div><div id="history"></div>
-<small>きろくは このブラウザだけに のこるよ</small>
+<details name="records" id="stamps"><summary>📅 スタンプカード</summary>
+<div id="missionLog"></div><div id="days"></div>
+<small>🏆 ミッションたっせい　🌟 れんしゅう　○ おやすみ</small></details>
+<details name="records" id="collection"><summary>🏎️ ガレージ</summary>
+<div id="nextCar"></div><div id="fleet"></div></details>
+<details name="records" id="parents"><summary>📊 保護者向け</summary>
+<h3>直近7回の練習日</h3>
+<table><thead><tr><th>日付</th><th>正しい入力</th><th>正確さ</th><th>文字/分</th><th>練習時間</th></tr></thead><tbody id="history"></tbody></table>
+<small>完了した問題のみを集計。練習時間は分と秒で表示します。</small>
+<p id="results"></p>
+<h3>設定</h3><small>記録はこのブラウザに保存されます。レベルをリセットしても練習記録は残ります。</small>
 <p><button id="resetLevel" type="button">レベルを リセット</button></p>
 <div id="resetStatus" role="status"></div></details></main>
 <script>
@@ -499,7 +528,7 @@ const adventure='🏆 ぼうけん'
 mode.add(new Option(adventure,adventure))
 mode.value=stats.raceMode&&[...mode.options].some(o=>o.value===stats.raceMode)?stats.raceMode:adventure
 count.value=stats.count
-const gifts=['🥚','🐣','🐥','🐰','🐼','🦊','🐬','🦄','🐲','👑']
+
 const level=()=>Math.floor(stats.total/20)+1
 const cars=[
  [1,'レッド７','#ff3529','#ffdc54','M6 29L39 23Q65 -10 98 24L126 30L138 45L131 50H7Z'],
@@ -520,14 +549,32 @@ function dressCar(){
  car.querySelector('path[stroke="#1c2649"]').nextElementSibling.setAttribute('fill',stripe)
  car.querySelector('text').textContent=lv===20?'♛':lv===1?'7':lv
  car.title=name
+ Array.from(el('fleet').children).forEach((card,index)=>{
+  card.setAttribute('aria-pressed',String(index===stats.vehicle))
+  if(!card.disabled)card.querySelector('small').textContent=index===stats.vehicle?'いまの くるま':'のりかえる'
+ })
 }
 function updateGarage(){
  garage.replaceChildren()
+ el('fleet').replaceChildren()
  cars.forEach(([lv,name],index)=>{
   const locked=level()<lv
   const option=new Option(locked?'🔒 Lv.'+lv+' '+name:'🏎 '+name,index)
   option.disabled=locked
   garage.add(option)
+  const card=document.createElement('button')
+  card.disabled=locked
+  const preview=el('car').querySelector('svg').cloneNode(true)
+  preview.querySelector('defs').remove()
+  preview.querySelector('path[stroke="#5f1323"]').setAttribute('d',cars[index][4])
+  preview.querySelector('[fill="url(#red)"]').setAttribute('fill',cars[index][2])
+  preview.querySelector('path[stroke="#1c2649"]').nextElementSibling.setAttribute('fill',cars[index][3])
+  preview.querySelector('text').textContent=lv===1?'7':lv===20?'♛':lv
+  const caption=document.createElement('small')
+  caption.textContent='🔒 レベル '+lv
+  card.append(preview,name,caption)
+  card.onclick=()=>{garage.value=index;garage.onchange()}
+  el('fleet').append(card)
  })
  garage.value=stats.vehicle
  dressCar()
@@ -600,8 +647,9 @@ el('extra').onclick=()=>{
  start()
 }
 function report(){
- const badge=gifts[Math.min(level()-1,gifts.length-1)]
- el('score').textContent=badge+' レベル '+level()+'　⭐ '+stats.total+'　つぎまで '+(20-stats.total%20)+'こ'
+ const next=cars.find(([lv])=>lv>level())
+ el('score').textContent='レベル '+level()+'　⭐ '+stats.total+'　つぎのレベルまで '+(20-stats.total%20)+'こ'
+ el('nextCar').textContent=next?'⭐ あと '+((next[0]-1)*20-stats.total)+'こで '+next[1]+' がもらえるよ！':'🏆 すべての くるまを ゲット！'
  el('days').replaceChildren()
  for(let j=6;j>=0;j--){
   const d=new Date()
@@ -610,10 +658,24 @@ function report(){
   cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'○')
   el('days').append(cell)
  }
- el('missionLog').textContent='🏆 ミッション '+completedDays()+'日 たっせい！　🌟 れんしゅうした日'
- el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
- el('history').innerText='👑 ボスに '+stats.bossWins+'かい かったよ！\n🏁 しょうり '+stats.wins+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
- Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
+ el('missionLog').textContent='🏆 ミッション '+completedDays()+'日 たっせい！'
+ const records=Object.entries(stats.days)
+ el('results').textContent='練習 '+records.length+'日　優勝 '+stats.wins+'回　ボス撃破 '+stats.bossWins+'回　復習 '+stats.review.length+'問'
+ const history=el('history')
+ history.replaceChildren()
+ if(!records.length){
+  const empty=history.insertRow().insertCell()
+  empty.colSpan=5
+  empty.textContent='1問クリアすると記録が表示されます'
+ }
+ for(const [date,r] of records.slice(-7).reverse()){
+  const seconds=Math.round(r.ms/1000)
+  const duration=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+  const row=history.insertRow()
+  const values=[date.slice(5).replace('-','/'),r.good+'字',Math.round(100*r.good/r.keys)+'%',Math.round(60000*r.good/Math.max(1000,r.ms)),duration]
+  for(const value of values)row.insertCell().textContent=value
+  row.cells[0].title=date
+ }
 }
 let roundKeys,deck,n,i,locked,audio,timer,miss,good,attempts,started,unlock
 function shuffle(a){
@@ -1025,7 +1087,7 @@ function type(c){
     stats.vehicle=newCar
     updateGarage()
    }
-   unlock=newCar>=0?'🏎 '+cars[newCar][1]+' ゲット！':'レベルアップ！ '+(gifts[level()-1]||'⭐')
+   unlock=newCar>=0?'🏎 '+cars[newCar][1]+' ゲット！':'レベル '+level()+' に アップ！'
   }
   save()
   report()
@@ -1071,7 +1133,7 @@ el('play').onclick=()=>{
 }
 el('resetLevel').onclick=()=>{
  const before=performance.now()
- const accepted=window.confirm('レベルを 1 に もどす？\n星は 0こ、車とごほうびは最初に戻り、レースをやり直します。\n勝利回数・スタンプ・練習記録・復習リストは残ります。')
+ const accepted=window.confirm('レベルを 1 に もどす？\n星は 0こ、車は最初の1台に戻り、レースをやり直します。\n勝利回数・スタンプ・練習記録・復習リストは残ります。')
  if(pausedAt===null&&phase==='running'&&!locked){
   const elapsed=performance.now()-before
   started+=elapsed
@@ -1081,7 +1143,7 @@ el('resetLevel').onclick=()=>{
  stats.total=stats.lastBoss=stats.run=stats.vehicle=0
  mode.value=adventure
  start()
- el('resetStatus').textContent='🥚 レベル 1 に もどしたよ！'
+ el('resetStatus').textContent='レベル1に戻しました。'
  if(el('hint').textContent.includes('レベルアップ'))el('hint').textContent='レベル 1 から スタート！'
 }
 el('sound').onclick=()=>{
