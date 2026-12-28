@@ -20,6 +20,18 @@ span{font-size:min(48px,calc(82vw / var(--size)));width:min(58px,calc(85vw / var
 details{margin:16px auto 0;border-radius:20px;background:#171b47;padding:15px;max-width:800px;font-size:15px;line-height:1.8}
 summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:flex;justify-content:space-evenly;margin:12px 0}#days div{background:#30366d;border-radius:10px;padding:5px;width:13%;font-size:13px}
 @media(max-width:650px){#stars{font-size:16px;letter-spacing:0}nav{gap:4px}select{padding:8px 4px}svg{opacity:.32}#days div{font-size:11px;padding:3px 0}}
+#hint{min-height:48px;display:flex;align-items:center;justify-content:center;width:fit-content;margin:14px auto 4px;padding:0 12px}
+.mistake #hint{background:#ae1945;color:white;border-radius:18px;box-shadow:0 0 0 3px #ffc4d0,0 5px 15px #120f3f80;font-size:clamp(17px,4vw,28px)}
+.mistake #board{border-color:#ff829c;box-shadow:0 0 0 3px #ff829c}
+.row button.wrong{position:relative;background:#c21748;color:white;box-shadow:0 5px #850d30,0 0 0 2px white}
+.wrong:after{content:"×";position:absolute;right:-5px;top:-6px;background:white;color:#b20f40;border-radius:50%;font:bold 18px/20px Arial;width:20px}
+.mistake .lit,.mistake .next{outline:3px solid white;box-shadow:0 0 22px #ffe45c}
+@media(prefers-reduced-motion:no-preference){
+ .mistake #letters,.mistake .wrong{animation:shake .32s}
+ .mistake .lit,.mistake #hint{animation:pop .46s}
+}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pop{0%{scale:.9}45%{scale:1.1}100%{scale:1}}
 </style>
 <main>
 <header><h1>🌟 ほしあつめタイピング</h1><button id="sound">♪ おと OFF</button></header>
@@ -475,7 +487,31 @@ function start(){
  report()
  draw()
 }
+function clearMistake(){
+ document.body.classList.remove('mistake')
+ document.querySelector('.wrong')?.classList.remove('wrong')
+}
+function showMistake(pressed,target){
+ clearMistake()
+ const hint=el('hint')
+ hint.textContent='おしい！ × '+pressed+' → '+target+' を おそう！'
+ void hint.offsetWidth
+ keys[pressed]?.classList.add('wrong')
+ document.body.classList.add('mistake')
+ if(audio){
+  const tone=audio.createOscillator(),volume=audio.createGain()
+  const t=audio.currentTime
+  tone.type='triangle'
+  tone.frequency.setValueAtTime(320,t)
+  tone.frequency.exponentialRampToValueAtTime(125,t+.19)
+  volume.gain.setValueAtTime(.11,t)
+  volume.gain.exponentialRampToValueAtTime(.001,t+.24)
+  tone.connect(volume).connect(audio.destination)
+  tone.start(t);tone.stop(t+.25)
+ }
+}
 function draw(){
+ clearMistake()
  const end=n===deck.length
  const w=deck[n],s=end?'':all[w]
  const done=n+Number(locked)
@@ -510,7 +546,7 @@ function type(c){
  if(c!==s[i]){
   miss=true
   if(!stats.review.includes(w)){stats.review.push(w);save()}
-  el('hint').textContent='おしい！ '+s[i]+' を さがそう'
+  showMistake(c,s[i])
   return
  }
  good++
