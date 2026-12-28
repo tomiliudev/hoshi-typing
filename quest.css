@@ -65,3 +65,28 @@
 #problem .focusDigit{background:#524a64;color:#ffe079}
 #problem .slot.focusDigit{background:#ffdb65;box-shadow:0 0 10px #ffce5266}
 @media(max-height:810px){#quest #arena{min-height:110px;padding-top:5px}#arena .pixel{width:68px}#quest #pad button{padding:5px}}
+
+/* Parent dashboard */
+#parentTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0c1130;padding:5px;border-radius:15px;margin:12px auto}
+#parentTabs button{padding:11px 2px;border:0;border-radius:10px;background:transparent;color:#c6d0fa;font-size:clamp(12px,3.4vw,16px)}
+#parentTabs [aria-selected=true]{background:#ffe078;color:#28204b;box-shadow:0 2px 6px #0004}
+#parents .parentCard,#parents #rewardBox{padding:16px;background:#222953;border:1px solid #ffffff1f;border-radius:14px;text-align:left;margin:12px 0}
+#parents .parentCard h3,#parents #rewardBox h3{text-align:left;color:#8df4dc;margin:0 0 8px;font-size:17px}
+#parents .parentCard table{margin:10px 0;text-align:center}
+#parents #results{margin:10px 0 0;padding:8px 0 0;border-top:1px solid #ffffff20;border-bottom:none}
+#parents #practice{background:none;border:none;padding:0}
+#parents #practice .weight{margin:0;max-width:none;padding:5px 0;border-bottom:1px solid #ffffff16}
+#parents #practice label{justify-content:space-between;margin:4px 0;width:100%}
+#parents #practice .weight label{justify-content:flex-start;width:auto}
+#parents #practice input[type=checkbox]{accent-color:#64edc8;width:18px;height:18px}
+#parents #practice input[type=number]{text-align:center;border:1px solid #adb5e1}
+#parents #practice input:disabled{opacity:.45}
+#parents #practice p{margin:8px 0}
+#parents #practice button{min-width:55%;padding:11px}
+#parents #resetBox{background:#241d3d;border:1px solid #ff978955}
+#resetBox #resetHeading{color:#ffbaa9}
+#parents #rewardForm{justify-content:flex-start}
+#parents #rewardName{flex:1;min-width:140px}
+#parents #rewardStatus{margin-bottom:12px}
+#parents #rewardBox small{display:block;margin-top:10px}
+@media(max-width:550px){#parents .parentCard,#parents #rewardBox{padding:10px}#parents .weight label{font-size:12px}#parents #practice input[type=number]{width:62px}}

@@ -78,7 +78,35 @@ function renderHome(){
  el('raceGo').onclick=()=>navigate('race')
  el('mathGo').onclick=()=>navigate('quest')
 }
+function parentTabs(){
+ const bar=el('parentTabs')
+ bar.setAttribute('aria-label',tr('保護者向けメニュー','家长菜单'))
+ const tabs=Array.from(bar.children)
+ const names=[tr('成績','成绩'),tr('学習設定','学习设置'),tr('プレゼント','礼物')]
+ el('raceHeading').textContent=tr('タイピング','打字')
+ el('resetHeading').textContent=tr('リセット操作','重置操作')
+ function selectTab(index){
+  tabs.forEach((tab,i)=>{
+   tab.setAttribute('aria-selected',String(index===i))
+   tab.tabIndex=index===i?0:-1
+   el(tab.getAttribute('aria-controls')).hidden=index!==i
+  })
+  el('resetBox').open=false
+ }
+ tabs.forEach((tab,i)=>{
+  tab.textContent=names[i]
+  tab.onclick=()=>selectTab(i)
+  tab.onkeydown=e=>{
+   const target={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key]
+   if(typeof target!=='number')return
+   e.preventDefault()
+   selectTab(target)
+   tabs[target].focus()
+  }
+ })
+}
 function boot(){
+ parentTabs()
  document.title=tr('ほしあつめランド','星星乐园')
  el('homeBtn').textContent=tr('🏠 ホーム','🏠 首页')
  el('homeBtn').onclick=()=>navigate('home')
@@ -413,18 +441,18 @@ document.addEventListener('visibilitychange',()=>{
 function parentForm(){
  const selectRule=(id,label)=>`<label>${label}<select id="${id}">${['any','yes','no'].map((v,i)=>'<option value="'+v+'" '+(pref[id]===v?'selected':'')+'>'+[tr('両方','两种'),tr('ありのみ','仅有'),tr('なしのみ','仅无')][i]+'</option>').join('')}</select></label>`
  el('settings').innerHTML=`<form id="practice">
- <h3>${tr('毎日の目標','每日目标')}</h3>
+ <div class="parentCard"><h3>${tr('毎日の目標','每日目标')}</h3>
  <label>${tr('タイピング（文字）','打字（字母）')}<input id="typeGoal" type="number" min="0" max="2000" required value="${pref.typing}"></label>
  <label>${tr('算数（問）','算术（题）')}<input id="mathGoal" type="number" min="1" max="200" required value="${pref.math}"></label>
  <p><small>${tr('文字数は0で自動（150〜250文字）。今日の達成済み目標は翌日から変更されます。','字母数填0自动调整（150至250）。已完成的目标从明天起变更。')}</small></p>
- <h3>${tr('算数の出題範囲と比率','算术范围及比例')}</h3>
+ </div><div class="parentCard"><h3>${tr('算数の出題範囲と比率','算术范围及比例')}</h3>
  <small>${tr('チェックで解放。数字の比率でミックスに出題します。','勾选即可解锁。混合练习按数字比例出题。')}</small>
  ${pref.weights.map((v,k)=>`<div class="weight"><label><input type="checkbox" id="use${k}" ${v?'checked':''}>${worlds[k][1]} ${topicsMath[k]}</label><input type="number" aria-label="${topicsMath[k]}" id="weight${k}" min="1" max="100" required value="${v||10}" ${v?'':'disabled'}></div>`).join('')}
+ </div><div class="parentCard"><h3>${tr('計算の条件','计算条件')}</h3>
  ${selectRule('plus',tr('繰り上がり','进位'))}${selectRule('minus',tr('繰り下がり','退位'))}
  <label>${tr('九九・割り算（何の段まで）','乘除法（最大乘数或除数）')}<input type="number" min="1" max="9" id="table" required value="${pref.table}"></label>
- <p><button>${tr('学習設定を保存','保存学习设置')}</button></p><div id="settingsMessage" role="status"></div></form>
- <h3>${tr('算数の成績','算术成绩')}</h3><table><thead><tr><th>${tr('分類','类型')}</th><th>${tr('問題数','题数')}</th><th>${tr('初回正解率','首次答对率')}</th><th>${tr('平均時間','平均时间')}</th></tr></thead><tbody id="mathHistory"></tbody></table>
- <h3>${tr('タイピング','打字')}</h3>`
+ </div><p><button>${tr('学習設定を保存','保存学习设置')}</button></p><div id="settingsMessage" role="status"></div></form>`
+ el('mathScores').innerHTML=`<h3>${tr('算数','算术')}</h3><table><thead><tr><th>${tr('分類','类型')}</th><th>${tr('問題数','题数')}</th><th>${tr('初回正解率','首次答对率')}</th><th>${tr('平均時間','平均时间')}</th></tr></thead><tbody id="mathHistory"></tbody></table>`
  for(const [key,r] of Object.entries(quest.records)){
   const [k,op,flag]=key.split(':')
   const row=el('mathHistory').insertRow()

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ほしあつめレース</title>
-<link rel="stylesheet" href="quest.css?v=3">
+<link rel="stylesheet" href="quest.css?v=5">
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 90%,#5241a4,transparent 75%),linear-gradient(#10163e,#242566);color:white;font: bold 18px "Hiragino Maru Gothic ProN",sans-serif;min-height:100vh;text-align:center}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle,#fffb 1px,transparent 1.7px) 0 0/107px 87px,radial-gradient(circle,#b6ceff88 1px,transparent 2px) 34px 16px/73px 121px;z-index:-1}
@@ -173,19 +173,31 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <details name="records" id="collection" hidden><summary>🏎️ ガレージ</summary>
 <div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
-<div id="settings"></div><div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
+<div id="parentTabs" role="tablist">
+<button role="tab" id="scoresTab" aria-controls="scoresPane" aria-selected="true"></button>
+<button role="tab" id="practiceTab" aria-controls="practicePane" aria-selected="false" tabindex="-1"></button>
+<button role="tab" id="giftsTab" aria-controls="giftsPane" aria-selected="false" tabindex="-1"></button>
+</div>
+<div role="tabpanel" id="scoresPane" aria-labelledby="scoresTab" tabindex="0">
+<div class="parentCard"><h3 id="raceHeading"></h3><small>直近7回の練習日</small>
+<table><thead><tr><th>日付</th><th>正しい入力</th><th>正確さ</th><th>文字/分</th><th>練習時間</th></tr></thead><tbody id="history"></tbody></table>
+<small>完了した問題のみを集計。練習時間は分と秒で表示します。</small>
+<p id="results"></p>
+</div>
+<div class="parentCard" id="mathScores"></div></div>
+<div role="tabpanel" id="practicePane" aria-labelledby="practiceTab" hidden>
+<div id="settings"></div><details id="resetBox"><summary id="resetHeading"></summary>
+<small>記録はこのブラウザに保存されます。レベルをリセットしても練習記録は残ります。</small>
+<p><button type="button" id="resetToday">今日のミッションをリセット</button></p>
+<p><button id="resetLevel" type="button">レベルを リセット</button></p>
+<div id="resetStatus" role="status"></div></details></div>
+<div role="tabpanel" id="giftsPane" aria-labelledby="giftsTab" hidden>
+<div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
 <label>カード <select id="rewardPage"></select></label>
 <form id="rewardForm"><input id="rewardName" aria-label="プレゼントの名前" maxlength="40" required placeholder="例：いっしょにカートにのる"><button>保存</button></form>
 <div id="rewardStatus" role="status"></div><button id="handed" type="button">渡したことを記録</button>
 <small>ミッション達成日を累計します。設定と記録はこのブラウザだけに保存されます。</small></div>
-<h3>直近7回の練習日</h3>
-<table><thead><tr><th>日付</th><th>正しい入力</th><th>正確さ</th><th>文字/分</th><th>練習時間</th></tr></thead><tbody id="history"></tbody></table>
-<small>完了した問題のみを集計。練習時間は分と秒で表示します。</small>
-<p id="results"></p>
-<h3>設定</h3><small>記録はこのブラウザに保存されます。レベルをリセットしても練習記録は残ります。</small>
-<p><button type="button" id="resetToday">今日のミッションをリセット</button></p>
-<p><button id="resetLevel" type="button">レベルを リセット</button></p>
-<div id="resetStatus" role="status"></div></details></main>
+</div></details></main>
 <script>
 const el=id=>document.getElementById(id)
 const groups={
@@ -1604,7 +1616,7 @@ el('sound').onclick=()=>{
  el('sound').textContent=(chinese?'音效 ':'効果音 ')+(soundEnabled?'ON':'OFF')
 }
 </script>
-<script src="quest.js?v=4"></script>
+<script src="quest.js?v=5"></script>
 <script>
 boot()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDate()})
