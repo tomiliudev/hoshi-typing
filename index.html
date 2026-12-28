@@ -32,49 +32,38 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 }
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @keyframes pop{0%{scale:.9}45%{scale:1.1}100%{scale:1}}
-#fuel{display:flex;align-items:center;gap:10px;max-width:690px;margin:12px auto 4px;font-size:clamp(12px,2vw,16px);color:#a6ffec}
-#tank{flex:1;height:20px;background:#101436;border:2px solid #858ed2;border-radius:14px;overflow:hidden;position:relative}
-#tank:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(6.66667% - 2px),#11153688 0 6.66667%)}
-#fill{height:100%;background:linear-gradient(90deg,#25ccee,#65ffd2 55%,#fff06b);transition:width .16s;width:0}
-#boost{min-width:6em;color:#ffdf66}
-#fuel.hot #tank{box-shadow:0 0 16px #ffcc56;border-color:#ffe79a}
-#fuel.hot #fill{background:linear-gradient(90deg,#ff7973,#ffc249,#fff999)}
-#blast{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
-#blast i{position:absolute;left:var(--x);top:47%;font-style:normal;font-size:clamp(16px,3vw,32px);color:var(--color);animation:burst 1.6s ease-out both;animation-delay:var(--delay)}
-.launch #tank{box-shadow:0 0 20px #ffe553}
-.launch #fill{width:100%!important;background:linear-gradient(90deg,#fc72aa,#ffdc51,#64ffe5,#9b95ff)}
-.launch #boost{color:white;text-shadow:0 0 8px orange;animation:pop .5s}
-.launch #ship{animation:flight 1.9s both}
-@keyframes flight{
- 12%{transform:translate(-16px,24px)}
- 43%{transform:translate(190px,-360px)}
- 44%{opacity:0}
- 55%{opacity:0;transform:translate(-95px,335px)}
- 68%{opacity:1}
- 88%{transform:translate(8px,-14px)}
- 100%{transform:translate(0,0)}
+#panel{margin:10px auto;max-width:680px;display:flex;align-items:center;gap:12px;padding:7px 14px;background:#090d28;border:2px solid #575997;border-radius:18px;color:#68ffe2;font-size:clamp(12px,2vw,17px)}
+#clock{font:bold clamp(25px,5vw,40px) monospace;letter-spacing:1px;text-shadow:0 0 13px currentColor}
+#track{flex:1;background:#343859;border-radius:9px;overflow:hidden;height:13px}
+#bar{background:currentColor;height:100%}
+#combo{min-width:6em}
+.danger #panel{color:#ff7464;border-color:#ff6951;box-shadow:0 0 18px #ff513777}
+#boom{position:fixed;inset:0;z-index:10;overflow:hidden;pointer-events:none;background:radial-gradient(circle,#ffea75 2%,#ff7824 22%,#bc2334aa 42%,#220e38b0 76%)}
+#boom b{position:absolute;inset:0;display:grid;place-content:center;line-height:1.4;color:white;text-shadow:0 6px #a32c25,0 0 20px #630b28;font-size:clamp(36px,10vw,110px);-webkit-text-stroke:2px #6a1c2c}
+#boom i{position:absolute;left:50%;top:50%;font-style:normal;font-size:clamp(24px,6vw,76px);transform:translate(var(--x),var(--y))}
+.safe #panel{border-color:#88ff9b;color:#88ff9b}
+.safe #bomb{opacity:.25}
+@media(prefers-reduced-motion:no-preference){
+ .danger #bomb{animation:tick .55s infinite alternate;transform-origin:780px 130px}
+ .exploded main{animation:quake .15s 5}
+ #boom b{animation:slam .6s}
+ #boom i{animation:scatter 1.65s ease-out both}
+ #boom{animation:fade 2.3s both}
+ #combo.reward{animation:pop .48s;color:#ffdc52}
 }
-@keyframes burst{
- 0%{transform:scale(.1);opacity:0}
- 15%{opacity:1}
- 100%{transform:translate(var(--dx),var(--dy)) rotate(210deg);opacity:0}
-}
-@media(prefers-reduced-motion:reduce){
- #blast{display:none}
- .launch #ship{animation:quiet 1.9s}
- .launch #boost{animation:none}
- #fill{transition:none}
-}
-@keyframes quiet{from{opacity:1}to{opacity:1}}
+@keyframes tick{to{transform:scale(1.13) rotate(6deg)}}
+@keyframes quake{20%{transform:translate(12px,-9px) rotate(1deg)}60%{transform:translate(-13px,8px) rotate(-1deg)}}
+@keyframes scatter{from{transform:scale(.1)}to{transform:translate(var(--x),var(--y)) rotate(220deg);opacity:0}}
+@keyframes slam{from{transform:scale(.1)}60%{transform:scale(1.24)}}
+@keyframes fade{80%{opacity:1}to{opacity:0}}
+body{overflow-x:hidden}
 </style>
 <main>
 <header><h1>🌟 ほしあつめタイピング</h1><button id="sound" aria-pressed="true">♪ おと ON</button></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
-<div id="fuel"><b>🚀 あと <em id="left"></em>こ</b>
-<div id="tank" role="meter" aria-label="ロケットの ねんりょう" aria-valuemin="0" aria-valuemax="15"><div id="fill"></div></div>
-<b id="boost"></b></div>
-<section><div id="blast" aria-hidden="true"></div>
+<div id="panel"><b>💣</b><b id="clock" role="timer"></b><div id="track"><div id="bar"></div></div><b id="combo"></b></div>
+<section>
 <svg viewBox="0 0 900 260" aria-hidden="true">
 <defs><linearGradient id="p" x2=".3" y2="1"><stop stop-color="#ffb8bb"/><stop offset="1" stop-color="#b05de8"/></linearGradient></defs>
 <g transform="translate(114 120) rotate(-22)">
@@ -82,22 +71,21 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 <circle r="65" fill="url(#p)"/><path d="M-103 0a103 24 0 0 0 206 0" fill="none" stroke="#ffda9a" stroke-width="13"/>
 <path d="M-38 -36Q-23 -52 0 -52" stroke="#ffded9" stroke-width="9" fill="none" stroke-linecap="round"/>
 </g>
-<g id="ship"><g transform="translate(780 125) rotate(32)">
-<animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -9;0 0" dur="4s" repeatCount="indefinite"/>
-<path fill="#ff9856" d="M-20 50Q-19 90 0 114Q19 90 20 50"/><path fill="#fff683" d="M-12 50L0 92L12 50"/>
-<path fill="#fc637c" d="M-28 0Q-64 16 -55 70L0 35L55 70Q64 16 28 0"/>
-<path fill="#f6f8ff" d="M0 -92Q-60 -42 -27 52H27Q60 -42 0 -92"/>
-<path fill="#ff6981" d="M0 -92Q-20 -75 -28 -52H28Q20 -75 0 -92"/>
-<circle r="25" fill="#838bd0"/><circle r="20" fill="#70e4ff"/><circle cx="-7" cy="-7" r="6" fill="white"/>
-<path d="M-26 53H26" stroke="#a6afe3" stroke-width="10"/>
-</g></g></svg>
+<g id="bomb">
+<defs><radialGradient id="shell" cx=".3" cy=".25" r=".75"><stop stop-color="#656581"/><stop offset="1" stop-color="#080b20"/></radialGradient></defs>
+<path d="M780 90Q750 15 824 39" fill="none" stroke="#feb952" stroke-width="10" stroke-dasharray="8 2"/>
+<path fill="#ffde56" d="M826 6l6 22 24 -9 -14 20 19 14 -26 -3 -5 21 -8 -21 -20 8 13 -18 -14 -16 20 6Z"/>
+<rect x="752" y="67" width="55" height="44" rx="8" fill="#9195b2"/>
+<circle cx="780" cy="158" r="78" fill="url(#shell)" stroke="#898cb5" stroke-width="4"/>
+<rect x="715" y="129" width="130" height="54" rx="8" fill="#170b20" stroke="#656981" stroke-width="4"/>
+<text id="digits" x="780" y="168" font-size="36" font-family="monospace" text-anchor="middle" fill="#ff6756"></text></g></svg>
 <div id="stars"></div><div id="word"></div><div id="letters"></div>
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
-<small>🚀 つぎの キーを 2びょう いないに！ 3れんぞくで ＋2！</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
+<small>💣 ぜんぶ うって かいじょ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
 <div id="days"></div><div id="gifts"></div><div id="history"></div>
-<small>きろくは このブラウザだけに のこるよ</small></details></main>
+<small>きろくは このブラウザだけに のこるよ</small></details></main><div id="boom" hidden role="status"></div>
 <script>
 const el=id=>document.getElementById(id)
 const groups={
@@ -469,7 +457,7 @@ const all={...letters,...words}
 const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
 const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
-let stats={fuel:0,flights:0,total:0,recent:[],review:[],days:{},course:0,count:5}
+let stats={defused:0,total:0,recent:[],review:[],days:{},course:0,count:5}
 function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
 try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
 function save(){
@@ -493,7 +481,7 @@ function report(){
   el('days').append(cell)
  }
  el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
- el('history').innerText='🚀 はっしゃ '+stats.flights+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
+ el('history').innerText='💣 かいじょ '+stats.defused+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
  Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
 }
 let roundKeys,deck,n,i,locked,audio,timer,miss,good,attempts,started,unlock
@@ -505,73 +493,82 @@ function shuffle(a){
  return a
 }
 let pausedAt=null
-let streak=0,lastHit=-Infinity,comboTimer
-const capacity=15
-function meter(){
- const launching=document.body.classList.contains('launch')
- el('left').textContent=launching?0:capacity-stats.fuel
- el('fill').style.width=100*stats.fuel/capacity+'%'
- el('tank').setAttribute('aria-valuenow',launching?capacity:stats.fuel)
- el('fuel').classList.toggle('hot',stats.fuel>=12)
- el('boost').textContent=launching?'🚀 はっしゃ！':
-  streak&&streak%3===0?'🔥 ＋2！':streak?'⚡ '+streak+'れんぞく':stats.fuel>=12?'もうすこし！':'ためよう！'
-}
-function resetCombo(){
- clearTimeout(comboTimer)
- lastHit=-Infinity
- streak=0
- meter()
-}
-function launch(){
- stats.flights++
- document.body.classList.remove('launch')
- const blast=el('blast')
- blast.replaceChildren()
- void blast.offsetWidth
- document.body.classList.add('launch')
- for(let j=0;j<48;j++){
-  const star=document.createElement('i')
-  const angle=j*Math.PI/12
-  const radius=55+Math.random()*85
-  star.textContent=j%3?'★':'✦'
-  star.style.setProperty('--x',j<24?'14%':'86%')
-  star.style.setProperty('--dx',Math.cos(angle)*radius+'px')
-  star.style.setProperty('--dy',Math.sin(angle)*radius+'px')
-  star.style.setProperty('--delay',Math.random()*.26+'s')
-  star.style.setProperty('--color',['#ffdc57','#ff84bc','#72fff4','#fff'][j%4])
-  blast.append(star)
+let streak,remaining,budget,lastTick,phase,frame,previousSecond
+function paint(){
+ const seconds=Math.ceil(remaining/1000)
+ const display=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+ if(seconds!==previousSecond){
+  el('clock').textContent=display
+  el('digits').textContent=phase==='safe'?'OK!':display
+  if(phase==='running'&&seconds<=5&&seconds>0)effect(750,600,.09)
+  previousSecond=seconds
  }
- if(audio){
-  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
-  o.frequency.setValueAtTime(100,t)
-  o.frequency.exponentialRampToValueAtTime(1250,t+.65)
-  g.gain.setValueAtTime(.075,t)
-  g.gain.exponentialRampToValueAtTime(.001,t+.7)
-  o.connect(g).connect(audio.destination)
-  o.start();o.stop(t+.71)
- }
- report()
+ el('bar').style.width=Math.min(100,100*remaining/budget)+'%'
+ document.body.classList.toggle('danger',phase==='running'&&seconds<=5)
 }
-el('ship').addEventListener('animationend',()=>{
- document.body.classList.remove('launch')
- el('blast').replaceChildren()
- meter()
-})
-function charge(){
+function effect(from,to,length){
+ if(!audio)return
+ const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+ o.frequency.setValueAtTime(from,t)
+ o.frequency.exponentialRampToValueAtTime(to,t+length)
+ g.gain.setValueAtTime(.09,t)
+ g.gain.exponentialRampToValueAtTime(.001,t+length)
+ o.connect(g).connect(audio.destination)
+ o.start();o.stop(t+length)
+}
+function explode(){
+ phase='boom'
+ remaining=0
+ paint()
+ clearMistake()
+ el('play').disabled=true
+ el('combo').textContent='じかんぎれ！'
+ const layer=el('boom')
+ layer.replaceChildren()
+ for(let j=0;j<44;j++){
+  const part=document.createElement('i'),a=j*2.4,r=30+Math.random()*50
+  part.style.setProperty('--x',Math.cos(a)*r+'vw')
+  part.style.setProperty('--y',Math.sin(a)*r+'vh')
+  part.textContent=['💥','🔥','⭐','💨'][j%4]
+  layer.append(part)
+ }
+ const title=document.createElement('b')
+ title.textContent='ドッカーン！'
+ layer.append(title)
+ layer.hidden=false
+ document.body.classList.add('exploded')
+ effect(190,33,.9)
+ if(audio&&audio.createBuffer){
+  const noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+  const data=noise.getChannelData(0)
+  let v=0
+  for(let j=0;j<data.length;j++){
+   v=.88*v+.12*(Math.random()*2-1)
+   data[j]=v*.55*(1-j/data.length)**3
+  }
+  const src=audio.createBufferSource()
+  src.buffer=noise
+  src.connect(audio.destination)
+  src.start()
+ }
+ timer=setTimeout(start,2300)
+}
+function updateClock(){
+ if(phase!=='running'||pausedAt!==null||locked)return
  const now=performance.now()
- streak=now-lastHit<=2000?streak+1:1
- lastHit=now
- clearTimeout(comboTimer)
- comboTimer=setTimeout(resetCombo,2000)
- stats.fuel+=streak%3===0?3:1
- if(stats.fuel>=capacity){
-  stats.fuel-=capacity
-  launch()
- }
- meter()
+ remaining-=now-lastTick
+ lastTick=now
+ if(remaining<=0)explode()
+ else paint()
+}
+function pulse(){
+ updateClock()
+ if(phase==='running'&&!locked&&pausedAt===null)frame=window.requestAnimationFrame?.(pulse)
 }
 function start(){
- resetCombo()
+ window.cancelAnimationFrame?.(frame)
+ document.body.classList.remove('exploded','safe','danger')
+ el('boom').hidden=true
  pausedAt=null
  clearTimeout(timer)
  stats.course=mode.selectedIndex
@@ -585,6 +582,15 @@ function start(){
  deck=shuffle([...new Set([...review,...sorted])].slice(0,stats.count))
  n=i=good=attempts=roundKeys=0
  locked=miss=false
+ phase='ready'
+ streak=0
+ previousSecond=null
+ budget=remaining=Math.max(12,Math.ceil(deck.reduce((sum,w)=>sum+all[w].length,0)*1.5+deck.length))*1000
+ el('combo').classList.remove('reward')
+ el('combo').textContent=deck.length?'キーで かいし':'おやすみ'
+ el('panel').hidden=!deck.length
+ el('panel').style.display=deck.length?'flex':'none'
+ paint()
  unlock=''
  started=performance.now()
  report()
@@ -627,7 +633,7 @@ function draw(){
  box.style.display=end?'none':'flex'
  box.style.setProperty('--size',Math.max(6,s.length))
  box.classList.toggle('long',s.length>8)
- el('word').textContent=end?(n?'🏆 ほし '+n+'こ！':'🌟 ふくしゅうは ないよ'):letters[w]?'この キーは どこかな？':w
+ el('word').textContent=end?(n?'🏆 かいじょ せいこう！':'🌟 ふくしゅうは ないよ'):letters[w]?'この キーは どこかな？':w
  box.innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
  for(const c in keys)keys[c].classList.toggle('lit',!locked&&s[i]===c)
  el('hint').textContent=end?(n?'せいかくさ '+Math.round(100*good/attempts)+'%　'+(unlock||'クリア！'):'ほかの コースを えらぼう！'):locked?(stats.total%20===0?unlock:'すごい！ ほしを ゲット！'):s[i]+' を おそう！'
@@ -644,7 +650,14 @@ function draw(){
 }
 let soundEnabled=true
 function type(c){
- if(pausedAt!==null||locked||n===deck.length)return
+ if(pausedAt!==null||locked||n===deck.length||phase==='boom')return
+ if(phase==='ready'){
+  phase='running'
+  started=lastTick=performance.now()
+  pulse()
+ }
+ updateClock()
+ if(phase==='boom')return
  const w=deck[n],s=all[w]
  if(soundEnabled && window.AudioContext){
   audio ??= new AudioContext()
@@ -652,13 +665,23 @@ function type(c){
  }
  attempts++;roundKeys++
  if(c!==s[i]){
-  resetCombo()
+  streak=0
+  el('combo').classList.remove('reward')
+  el('combo').textContent='−1びょう！'
+  remaining-=1000
   miss=true
   if(!stats.review.includes(w)){stats.review.push(w);save()}
+  if(remaining<=0)return explode()
+  paint()
   showMistake(c,s[i])
   return
  }
- charge()
+ streak++
+ const bonus=streak%3===0
+ if(bonus)remaining+=2000
+ el('combo').classList.toggle('reward',bonus)
+ el('combo').textContent=bonus?'＋2びょう！':streak+'れんぞく'
+ paint()
  good++
  locked=++i===s.length
  if(!locked)save()
@@ -670,12 +693,22 @@ function type(c){
   roundKeys=0
   r.ms+=performance.now()-started
   stats.total++
+  window.cancelAnimationFrame?.(frame)
+  if(n+1===deck.length){
+   phase='safe'
+   stats.defused++
+   document.body.classList.remove('danger')
+   document.body.classList.add('safe')
+   el('combo').textContent='かいじょ！'
+   el('digits').textContent='OK!'
+   effect(390,1200,.42)
+  }
   stats.recent=stats.recent.filter(v=>v!==w).concat(w)
   if(!miss)stats.review=stats.review.filter(v=>v!==w)
   if(stats.total%20===0)unlock='レベルアップ！ '+(gifts[level()-1]||'⭐')
   save()
   report()
-  timer=setTimeout(()=>{n++;i=0;miss=locked=false;started=performance.now();draw()},600)
+  timer=setTimeout(()=>{n++;i=0;miss=locked=false;started=lastTick=performance.now();draw();pulse()},600)
  }
  draw()
  if(audio){
@@ -698,11 +731,15 @@ mode.onchange=count.onchange=start
 el('play').onclick=()=>{
  if(pausedAt===null){
   clearTimeout(timer)
-  resetCombo()
+  updateClock()
+  if(phase==='boom')return
+  window.cancelAnimationFrame?.(frame)
   pausedAt=performance.now()
  }else{
   started+=performance.now()-pausedAt
   pausedAt=null
+  lastTick=performance.now()
+  pulse()
  }
  draw()
 }
