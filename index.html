@@ -104,9 +104,8 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 #parents td,#parents th{padding:6px 1px;border-bottom:1px solid #ffffff20}
 #parents small,#stamps small{font-size:12px}
 #results{font-size:14px;border-bottom:1px solid #ffffff24;padding-bottom:12px}
-#prizeLine,#dailyPrize,#cardPrize{color:#ffe38b;overflow-wrap:anywhere}
+#prizeLine,#cardPrize{color:#ffe38b;overflow-wrap:anywhere}
 #prizeLine{font-size:14px;margin:5px auto}
-#dailyPrize{white-space:pre-line}
 #cardPrize{font-size:19px}
 #cardGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px auto}
 #cardGrid div{border:1px dashed #636b9c;border-radius:12px;display:grid;place-content:center;min-height:54px;color:#b2bbdc;font-size:14px}
@@ -141,8 +140,8 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
 
 <dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
-<h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p><p id="dailyPrize"></p>
-<button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button><br><button type="button" id="resetFinished" style="font-size:12px">保護者用・今日のミッションをリセット</button></dialog>
+<h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p>
+<button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button><button type="button" id="dailyHome">🏠</button></dialog>
 <div id="score"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
@@ -171,7 +170,7 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <div id="missionLog"></div><small>1日 1こ。おやすみしても スタンプは へらないよ！</small>
 <h3>さいきんの 7日かん</h3><div id="days"></div>
 <small>🏆 両方達成　🏎️ タイピング　⚔️ 算数　🌟 練習中　- お休み</small></details>
-<details name="records" id="collection"><summary>🏎️ ガレージ</summary>
+<details name="records" id="collection" hidden><summary>🏎️ ガレージ</summary>
 <div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
 <div id="settings"></div><div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
@@ -789,7 +788,6 @@ if(chinese){
  "ミッション クリア！": "任务完成！",
  "きょうは おしまい": "今天就到这里",
  "もっと あそぶ": "继续玩",
- "保護者用・今日のミッションをリセット": "家长操作・重置今日任务",
  "４だいで きょうそう！": "四车竞速！",
  "▶ きみ": "▶ 你",
  "🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう": "🏁 打字越快，车速越快！ 错一次扣1秒，连对3次加2秒",
@@ -949,7 +947,6 @@ function renderCards(reset=false){
  const line=pending?'🎉 '+pending+(chinese?'张卡集满了！ 🎁 ':'まいめ たっせい！ 🎁 ')+prizeName(pending):
   (chinese?'🎁 还差 ':'🎁 あと ')+(current*30-count)+(chinese?'天　':'日　')+prizeName(current)
  el('prizeLine').textContent=line
- el('dailyPrize').textContent=line+(pending?(chinese?'\n给家人看看吧！':'\nおうちのひとに みせよう！'):'')
  if(reset)shownCard=null
  const page=Math.min(shownCard||featured,current)
  const offset=(page-1)*30
@@ -1046,7 +1043,7 @@ function showDaily(){
  el('dailyTitle').textContent=stamped(mission)?tr('🏆 ふたつとも クリア！','🏆 两项任务都完成了！'):tr('タイピング クリア！','打字任务完成！')
  el('summary').textContent+='\n⚔️ '+mission.math+' / '+mission.mathGoal+tr('もん','题')
  el('stopDay').textContent=stamped(mission)?tr('きょうは おしまい','今天就到这里'):tr('さんすうへ','去做算术')
- el('stopDay').hidden=false
+ el('dailyHome').hidden=stamped(mission)
  if(!daily.open){
   daily.showModal()
   if(!mission.done)effect(550,1250,.4)
@@ -1561,7 +1558,7 @@ el('play').onclick=()=>{
  syncMusic()
  draw()
 }
-el('resetToday').onclick=el('resetFinished').onclick=()=>{
+el('resetToday').onclick=()=>{
  checkDate()
  const before=performance.now()
  const accepted=window.confirm(tr('今日のタイピングと算数の進み具合を両方リセットし、今日のスタンプを取り消しますか？ 練習成績は残ります。','重置今天的打字和算术进度，并取消今天的印章吗？练习成绩会保留。'))
@@ -1607,7 +1604,7 @@ el('sound').onclick=()=>{
  el('sound').textContent=(chinese?'音效 ':'効果音 ')+(soundEnabled?'ON':'OFF')
 }
 </script>
-<script src="quest.js?v=3"></script>
+<script src="quest.js?v=4"></script>
 <script>
 boot()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDate()})

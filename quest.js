@@ -36,8 +36,9 @@ function navigate(next){
  for(const id of ['home','race','quest'])el(id).hidden=id!==page
  el('homeBtn').hidden=page==='home'
  document.querySelector('h1').textContent=page==='home'?tr('🌟 ほしあつめランド','🌟 星星乐园'):page==='race'?tr('🏎️ ほしあつめレース','🏎️ 星星赛车'):tr('⚔️ さんすうクエスト','⚔️ 算术勇者')
- el('settings').hidden=page!=='home'
- if(page!=='home')document.querySelectorAll('details[open]').forEach(d=>d.open=false)
+ for(const id of ['stamps','parents','prizeLine'])el(id).hidden=page!=='home'
+ el('collection').hidden=page!=='race'
+ document.querySelectorAll('details[open]').forEach(d=>d.open=false)
  if(page==='race'){
   if(mission.good>=mission.goal)mission.done=true
   mission.rest=false
@@ -81,6 +82,8 @@ function boot(){
  document.title=tr('ほしあつめランド','星星乐园')
  el('homeBtn').textContent=tr('🏠 ホーム','🏠 首页')
  el('homeBtn').onclick=()=>navigate('home')
+ el('dailyHome').textContent=el('homeBtn').textContent
+ el('dailyHome').onclick=()=>{daily.close();navigate('home')}
  navigate('home')
 }
 function rand(a,b){return a+Math.floor(Math.random()*(b-a+1))}
@@ -242,7 +245,7 @@ function buildQuest(){
  <select id="world" aria-label="${tr('ワールド','世界')}"></select></div>
  <div id="field"></div><div id="mathGame"></div>
  <details><summary>${tr('📚 モンスターずかん と そうび','📚 怪物图鉴和装备')}</summary><div id="book"></div></details>
- <dialog id="mathEnd"><h2></h2><p></p><button id="leaveMath"></button><button id="moreMath">${tr('もっと あそぶ','继续玩')}</button></dialog>`
+ <dialog id="mathEnd"><h2></h2><p></p><button id="leaveMath"></button><button id="moreMath">${tr('もっと あそぶ','继续玩')}</button><button id="mathHome"></button></dialog>`
  for(const [k,[name,icon]] of worlds.entries()){
   const lock=k!==7&&!pref.weights[k]
   const opt=new Option((lock?'🔒 ':icon+' ')+name+' · '+topicsMath[k],k)
@@ -268,7 +271,7 @@ function setMode(learn){
   busy=true
   const k=world===7?mixType():world
   const q=k===5?{k,a:Math.min(3,pref.table),b:4,op:'×',answer:Math.min(3,pref.table)*4}:k===6?{k,a:Math.min(3,pref.table)*4,b:Math.min(3,pref.table),op:'÷',answer:4}:generate(k)
-  el('field').innerHTML='<h3>'+worlds[k][1]+' '+topicsMath[k]+'</h3>'
+  el('field').innerHTML='<h3>'+worlds[k][1]+' '+topicsMath[k]+'　⚔️ '+mission.math+' / '+mission.mathGoal+'</h3>'
   game.innerHTML=`<h2>${formula(q)} = ${q.answer}</h2><div class="lesson">${hints(q,3)}</div>
   <p><button id="nextExample">${tr('つぎの れい','下一个例子')}</button></p><small>${tr('れんしゅうは バトルで！','去战斗模式练习吧！')}</small>`
   el('nextExample').onclick=()=>example(k)
@@ -312,10 +315,13 @@ function drawBattle(){
 function endMath(){
  const dialog=el('mathEnd')
  dialog.querySelector('h2').textContent=stamped(mission)?tr('🏆 ふたつとも クリア！','🏆 两项任务都完成了！'):tr('⚔️ さんすう クリア！','⚔️ 算术完成！')
- dialog.querySelector('p').textContent='⚔️ '+mission.math+' / '+mission.mathGoal+'　🏎️ '+mission.good+' / '+mission.goal+'　'+el('prizeLine').textContent
+ dialog.querySelector('p').textContent='⚔️ '+mission.math+' / '+mission.mathGoal+'　🏎️ '+mission.good+' / '+mission.goal
  const target=stamped(mission)?'home':'race'
  el('leaveMath').textContent=target==='home'?tr('きょうは おしまい','今天就到这里'):tr('タイピングへ','去打字')
  el('leaveMath').onclick=()=>{dialog.close();navigate(target)}
+ el('mathHome').hidden=target==='home'
+ el('mathHome').textContent=el('homeBtn').textContent
+ el('mathHome').onclick=()=>navigate('home')
  dialog.showModal()
  syncQuestMusic()
 }
