@@ -70,11 +70,27 @@ body.boss #scene{box-shadow:inset 0 0 0 3px #ffd353}
 body.boss #banner{background:linear-gradient(115deg,#fa566a,#ffd857)}
 body.boss .lane:last-of-type{background:linear-gradient(90deg,#5e254f,#932e47)}
 @media(max-width:620px){nav{gap:4px}nav select,#garage{font-size:11px;padding:6px 3px;max-width:38%}#scene{padding:4px;min-height:32px}#scene b{padding:3px 5px}}
+#mission{display:flex;align-items:center;gap:10px;background:#0c1437;border-radius:14px;padding:6px 12px;margin:6px auto;color:#ffe37a;font-size:clamp(11px,2vw,15px);font-variant-numeric:tabular-nums}
+#meter{flex:1;min-width:24px;height:12px;border:0;border-radius:10px;overflow:hidden;accent-color:#54eac0}
+#meter::-webkit-progress-bar{background:#363d6d}
+#meter::-webkit-progress-value{background:linear-gradient(90deg,#32bdec,#7affbf)}
+#daily{color:white;background:linear-gradient(150deg,#353981,#201943);border:2px solid #ffe189;border-radius:28px;width:min(92%,460px);text-align:center;padding:25px 14px;box-shadow:0 18px 90px #05051a}
+#daily::backdrop{background:#080920ca}
+#daily h2{color:#ffdc66;margin:8px 0;font-size:clamp(20px,5vw,28px)}
+#summary{line-height:1.9;white-space:pre-line}
+#daily button{margin:6px}
+#stopDay{background:#ffdf72;color:#302451}
+#daily[open]{animation:pop .42s}
+@media(prefers-reduced-motion:reduce){#daily[open]{animation:none}}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
 <header><h1>🏎️ ほしあつめレース</h1><aside><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
+<div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
+<dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
+<h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p>
+<button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button></dialog>
 <div id="score"></div><div id="notice"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
@@ -97,7 +113,7 @@ body.boss .lane:last-of-type{background:linear-gradient(90deg,#5e254f,#932e47)}
 <div id="board"></div>
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
-<div id="days"></div><div id="gifts"></div><div id="history"></div>
+<div id="days"></div><div id="missionLog"></div><div id="gifts"></div><div id="history"></div>
 <small>きろくは このブラウザだけに のこるよ</small>
 <p><button id="resetLevel" type="button">レベルを リセット</button></p>
 <div id="resetStatus" role="status"></div></details></main>
@@ -472,7 +488,7 @@ const all={...letters,...words}
 const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
 const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
-let stats={run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
+let stats={missions:{},run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
 function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
 try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
 function save(){
@@ -518,6 +534,71 @@ function updateGarage(){
 }
 garage.onchange=()=>{stats.vehicle=Number(garage.value);dressCar();save()}
 const day=d=>(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())
+const daily=el('daily')
+let today,mission
+function completedDays(){
+ return Object.values(stats.missions).filter(m=>m.good>=m.goal).length
+}
+function renderMission(){
+ const left=Math.max(0,mission.goal-mission.good)
+ el('meter').max=mission.goal
+ el('meter').value=mission.good
+ el('missionTitle').textContent=left?'🎯 あと '+left+'もじ':'🏆 きょうのぶん クリア！'
+ el('amount').textContent=mission.good+' / '+mission.goal+'もじ'
+}
+function refreshDay(){
+ const date=day(new Date())
+ if(today===date)return
+ today=date
+ // Count today's completed words from the previous version only on migration.
+ const old=stats.days[today]
+ mission=stats.missions[today]??={
+  goal:Math.min(250,150+10*Math.floor(completedDays()/5)),
+  good:old?.good||0,keys:old?.keys||0,done:false
+ }
+ if(daily.open)daily.close()
+ renderMission()
+ save()
+}
+function checkDate(){
+ if(today!==day(new Date())){
+  refreshDay()
+  if(phase!=='running')start()
+  else report()
+ }
+}
+function reached(){
+ return !mission.done&&mission.good>=mission.goal
+}
+function showDaily(){
+ clearTimeout(timer)
+ el('play').disabled=true
+ const count=completedDays()
+ el('summary').textContent='きょうは '+mission.good+'もじ うてたよ！\nせいかくさ '+Math.round(100*mission.good/mission.keys)+'%　🏆 '+count+'日 たっせい！'
+ el('dailyTitle').textContent=mission.done?'きょうも がんばったね！':'ミッション クリア！'
+ el('stopDay').hidden=mission.done
+ if(!daily.open){
+  daily.showModal()
+  if(!mission.done)effect(550,1250,.4)
+ }
+ report()
+}
+daily.oncancel=e=>e.preventDefault()
+el('stopDay').onclick=()=>{
+ mission.done=true
+ mission.rest=true
+ save()
+ showDaily()
+ el('extra').focus()
+}
+el('extra').onclick=()=>{
+ mission.done=true
+ mission.rest=false
+ save()
+ daily.close()
+ if(mode.value==='🔁 ふくしゅう'&&!stats.review.length)mode.value=adventure
+ start()
+}
 function report(){
  const badge=gifts[Math.min(level()-1,gifts.length-1)]
  el('score').textContent=badge+' レベル '+level()+'　⭐ '+stats.total+'　つぎまで '+(20-stats.total%20)+'こ'
@@ -526,9 +607,10 @@ function report(){
   const d=new Date()
   d.setDate(d.getDate()-j)
   const cell=document.createElement('div')
-  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.days[day(d)]?'🌟':'○')
+  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'○')
   el('days').append(cell)
  }
+ el('missionLog').textContent='🏆 ミッション '+completedDays()+'日 たっせい！　🌟 れんしゅうした日'
  el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
  el('history').innerText='👑 ボスに '+stats.bossWins+'かい かったよ！\n🏁 しょうり '+stats.wins+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
  Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
@@ -727,6 +809,15 @@ function pulse(){
  if(phase==='running'&&!locked&&pausedAt===null)frame=window.requestAnimationFrame?.(pulse)
 }
 function start(){
+ refreshDay()
+ if(reached()||mission.rest){
+  phase='rest'
+  syncMusic()
+  window.cancelAnimationFrame?.(frame)
+  window.cancelAnimationFrame?.(motionFrame)
+  showDaily()
+  return
+ }
  window.cancelAnimationFrame?.(frame)
  document.body.classList.remove('exploded','safe','danger')
  window.cancelAnimationFrame?.(motionFrame)
@@ -827,7 +918,11 @@ function draw(){
  if(pausedAt!==null){
   el('hint').textContent='ひとやすみ。「つづける」で はじめよう！'
  }else if(end&&n){
-  if(completedReview){
+  if(reached()){
+   el('hint').textContent='🏆 きょうの ミッション クリア！'
+   el('play').disabled=true
+   timer=setTimeout(start,1200)
+  }else if(completedReview){
    el('word').textContent='🏆 ふくしゅう かんりょう！'
   }else{
    el('hint').textContent+='　つぎに すすむよ！'
@@ -858,6 +953,8 @@ el('music').onclick=()=>{
 }
 let soundEnabled=true
 function type(c){
+ if(daily.open||phase==='rest')return
+ refreshDay()
  if(pausedAt!==null||locked||n===deck.length||phase==='lost')return
  if(phase==='ready'){
   phase='running'
@@ -872,7 +969,7 @@ function type(c){
   audio ??= new AudioContext()
   if(audio.state==='suspended')audio.resume()
  }
- attempts++;roundKeys++
+ attempts++;roundKeys++;mission.keys++
  if(c!==s[i]){
   streak=0
   el('combo').classList.remove('reward')
@@ -880,6 +977,7 @@ function type(c){
   remaining-=1000
   miss=true
   if(!stats.review.includes(w)){stats.review.push(w);save()}
+  save()
   if(remaining<=0)return lose()
   paint()
   showMistake(c,s[i])
@@ -892,6 +990,8 @@ function type(c){
  el('combo').textContent=bonus?'＋2びょう！':streak+'れんぞく'
  paint()
  good++
+ mission.good++
+ renderMission()
  move()
  locked=++i===s.length
  if(!locked)save()
@@ -943,6 +1043,7 @@ function type(c){
  }
 }
 document.addEventListener('keydown',e=>{
+ if(daily.open)return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^Key[A-Z]$/.test(e.code)||e.code==='Minus'){
   e.preventDefault()
@@ -990,4 +1091,6 @@ el('sound').onclick=()=>{
  el('sound').textContent='効果音 '+(soundEnabled?'ON':'OFF')
 }
 start()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDate()})
+window.setInterval(checkDate,15000)
 </script></html>
