@@ -12,10 +12,19 @@ section{position:relative;isolation:isolate;padding:14px 0}svg{position:absolute
 .row{gap:min(.8vw,8px);margin:8px 0}.row button{width:9%;padding:0;height:clamp(34px,7.6vh,64px);font:900 clamp(14px,3vw,28px) Arial;background:#eff1ff;color:#343565;border-radius:11px;box-shadow:0 5px #9aa3d3}.row .lit{background:#ffdf66;box-shadow:0 5px #e99745,0 0 22px #ffe37399;transform:translateY(-3px)}
 small{color:#ced1ff;font-size:14px}#again{margin:12px;padding:12px 26px;font-size:19px}
 @media(max-width:600px){button,select{font-size:12px;padding:8px}svg{opacity:.55}#word{font-size:22px}#letters{min-height:54px}#hint{font-size:15px}}
+nav{flex-wrap:wrap;gap:9px;margin:16px 0}select{max-width:49%;background:#363d79}#score,#notice{font-size:14px;color:#ffdf87}
+#stars{font-size:22px;letter-spacing:2px}#letters{gap:3px;max-width:96%;margin:auto}
+span{font-size:min(48px,calc(82vw / var(--size)));width:min(58px,calc(85vw / var(--size)));border-radius:8px}
+#letters.long span{background-color:#282758}#letters.long .next{background-color:#ffdf66}
+#board{margin:0 auto 12px;padding:10px}section{padding:8px 0}
+details{margin:16px auto 0;border-radius:20px;background:#171b47;padding:15px;max-width:800px;font-size:15px;line-height:1.8}
+summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:flex;justify-content:space-evenly;margin:12px 0}#days div{background:#30366d;border-radius:10px;padding:5px;width:13%;font-size:13px}
+@media(max-width:650px){#stars{font-size:16px;letter-spacing:0}nav{gap:4px}select{padding:8px 4px}svg{opacity:.32}#days div{font-size:11px;padding:3px 0}}
 </style>
 <main>
 <header><h1>🌟 ほしあつめタイピング</h1><button id="sound">♪ おと OFF</button></header>
-<nav><button>① ひともじ</button><button>② ことば</button><button>③ ながいことば</button></nav>
+<nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">スタート</button></nav>
+<div id="score"></div><div id="notice"></div>
 <section>
 <svg viewBox="0 0 900 260" aria-hidden="true">
 <defs><linearGradient id="p" x2=".3" y2="1"><stop stop-color="#ffb8bb"/><stop offset="1" stop-color="#b05de8"/></linearGradient></defs>
@@ -37,17 +46,365 @@ small{color:#ced1ff;font-size:14px}#again{margin:12px;padding:12px 26px;font-siz
 <button hidden id="again">もういちど あそぶ</button>
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
-<small>きいろの キーを おそう！　がめんを タッチしても あそべるよ</small>
-</main>
+<small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
+<details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
+<div id="days"></div><div id="gifts"></div><div id="history"></div>
+<small>きろくは このブラウザだけに のこるよ</small></details></main>
 <script>
 const el=id=>document.getElementById(id)
-const sets=[
-[...'AIUEO'].map(c=>['この キーは どこかな？',c]),
-[['🐱 ねこ','NEKO'],['🐶 いぬ','INU'],['🐻 くま','KUMA'],['⭐ ほし','HOSHI'],['🍑 もも','MOMO'],['🐙 たこ','TAKO'],['🌸 はな','HANA'],['🐜 あり','ARI']],
-[['🐰 うさぎ','USAGI'],['🍌 ばなな','BANANA'],['🚗 くるま','KURUMA'],['🐟 さかな','SAKANA'],['🍙 おにぎり','ONIGIRI'],['🌻 ひまわり','HIMAWARI'],['🍉 すいか','SUIKA']]]
-const tabs=[...document.querySelectorAll('nav button')],keys={}
-let level,deck,n,i,locked,audio,timer
-for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
+const groups={
+  "🐶どうぶつ": {
+    "いぬ": "INU",
+    "ねこ": "NEKO",
+    "くま": "KUMA",
+    "さる": "SARU",
+    "うま": "UMA",
+    "うし": "USHI",
+    "とら": "TORA",
+    "しか": "SHIKA",
+    "ぞう": "ZOU",
+    "りす": "RISU",
+    "ぶた": "BUTA",
+    "ろば": "ROBA",
+    "やぎ": "YAGI",
+    "かば": "KABA",
+    "かめ": "KAME",
+    "かに": "KANI",
+    "えび": "EBI",
+    "たこ": "TAKO",
+    "いか": "IKA",
+    "へび": "HEBI",
+    "あり": "ARI",
+    "はち": "HACHI",
+    "うさぎ": "USAGI",
+    "きつね": "KITSUNE",
+    "たぬき": "TANUKI",
+    "ねずみ": "NEZUMI",
+    "きりん": "KIRIN",
+    "らくだ": "RAKUDA",
+    "ひつじ": "HITSUJI",
+    "こあら": "KOARA",
+    "ぱんだ": "PANDA",
+    "いるか": "IRUKA",
+    "くじら": "KUJIRA",
+    "あしか": "ASHIKA",
+    "さかな": "SAKANA",
+    "めだか": "MEDAKA",
+    "かえる": "KAERU",
+    "すずめ": "SUZUME",
+    "からす": "KARASU",
+    "つばめ": "TSUBAME",
+    "はと": "HATO",
+    "にわとり": "NIWATORI",
+    "ふくろう": "FUKUROU",
+    "ぺんぎん": "PENGIN",
+    "ひよこ": "HIYOKO",
+    "らいおん": "RAION",
+    "しまうま": "SHIMAUMA",
+    "かぶとむし": "KABUTOMUSHI",
+    "とんぼ": "TONBO",
+    "てんとうむし": "TENTOUMUSHI"
+  },
+  "🍎たべもの": {
+    "もも": "MOMO",
+    "なし": "NASHI",
+    "かき": "KAKI",
+    "いちご": "ICHIGO",
+    "りんご": "RINGO",
+    "みかん": "MIKAN",
+    "すいか": "SUIKA",
+    "ぶどう": "BUDOU",
+    "ばなな": "BANANA",
+    "めろん": "MERON",
+    "れもん": "REMON",
+    "きうい": "KIUI",
+    "くり": "KURI",
+    "まめ": "MAME",
+    "いも": "IMO",
+    "なす": "NASU",
+    "とまと": "TOMATO",
+    "きゅうり": "KYUURI",
+    "にんじん": "NINJIN",
+    "たまねぎ": "TAMANEGI",
+    "ごぼう": "GOBOU",
+    "れたす": "RETASU",
+    "きゃべつ": "KYABETSU",
+    "だいこん": "DAIKON",
+    "かぼちゃ": "KABOCHA",
+    "すし": "SUSHI",
+    "もち": "MOCHI",
+    "たまご": "TAMAGO",
+    "ごはん": "GOHAN",
+    "おにぎり": "ONIGIRI",
+    "うどん": "UDON",
+    "そば": "SOBA",
+    "ぱん": "PAN",
+    "とうふ": "TOUFU",
+    "みそしる": "MISOSHIRU",
+    "やきそば": "YAKISOBA",
+    "たこやき": "TAKOYAKI",
+    "からあげ": "KARAAGE",
+    "おむらいす": "OMURAISU",
+    "ぷりん": "PURIN",
+    "あいす": "AISU",
+    "だんご": "DANGO",
+    "せんべい": "SENBEI",
+    "ぐみ": "GUMI",
+    "あめだま": "AMEDAMA",
+    "みず": "MIZU",
+    "おちゃ": "OCHA",
+    "ぎゅうにゅう": "GYUUNYUU",
+    "ここあ": "KOKOA",
+    "はちみつ": "HACHIMITSU"
+  },
+  "🚗のりもの": {
+    "くるま": "KURUMA",
+    "ふね": "FUNE",
+    "ばす": "BASU",
+    "とらっく": "TORAKKU",
+    "でんしゃ": "DENSHA",
+    "きしゃ": "KISHA",
+    "じてんしゃ": "JITENSHA",
+    "さんりんしゃ": "SANRINSHA",
+    "ひこうき": "HIKOUKI",
+    "ききゅう": "KIKYUU",
+    "しんかんせん": "SHINKANSEN",
+    "ちかてつ": "CHIKATETSU",
+    "ろめんでんしゃ": "ROMENDENSHA",
+    "きゅうきゅうしゃ": "KYUUKYUUSHA",
+    "しょうぼうしゃ": "SHOUBOUSHA",
+    "ぱとかー": "PATOKA-",
+    "ばいく": "BAIKU",
+    "たくしー": "TAKUSHI-",
+    "へりこぷたー": "HERIKOPUTA-",
+    "ろけっと": "ROKETTO",
+    "かもつせん": "KAMOTSUSEN",
+    "よっと": "YOTTO",
+    "いかだ": "IKADA",
+    "せんすいかん": "SENSUIKAN",
+    "うちゅうせん": "UCHUUSEN",
+    "そり": "SORI",
+    "ひこうせん": "HIKOUSEN",
+    "じどうしゃ": "JIDOUSHA",
+    "はしごしゃ": "HASHIGOSHA",
+    "だんぷかー": "DANPUKA-",
+    "えき": "EKI",
+    "みなと": "MINATO",
+    "くうこう": "KUUKOU",
+    "みち": "MICHI",
+    "せんろ": "SENRO",
+    "しんごう": "SHINGOU",
+    "きっぷ": "KIPPU",
+    "ふみきり": "FUMIKIRI",
+    "ばすてい": "BASUTEI",
+    "とんねる": "TONNERU",
+    "こうさてん": "KOUSATEN",
+    "たいや": "TAIYA",
+    "はんどる": "HANDORU",
+    "うんてんしゅ": "UNTENSHU",
+    "えきいん": "EKIIN"
+  },
+  "🏫がっこう": {
+    "ほん": "HON",
+    "つくえ": "TSUKUE",
+    "いす": "ISU",
+    "かみ": "KAMI",
+    "ぺん": "PEN",
+    "のーと": "NO-TO",
+    "えんぴつ": "ENPITSU",
+    "けしごむ": "KESHIGOMU",
+    "ふでばこ": "FUDEBAKO",
+    "はさみ": "HASAMI",
+    "のり": "NORI",
+    "じょうぎ": "JOUGI",
+    "したじき": "SHITAJIKI",
+    "らんどせる": "RANDOSERU",
+    "うわばき": "UWABAKI",
+    "ぼうし": "BOUSHI",
+    "くつ": "KUTSU",
+    "かばん": "KABAN",
+    "こくばん": "KOKUBAN",
+    "とけい": "TOKEI",
+    "まど": "MADO",
+    "とびら": "TOBIRA",
+    "かいだん": "KAIDAN",
+    "ろうか": "ROUKA",
+    "きょうしつ": "KYOUSHITSU",
+    "こうてい": "KOUTEI",
+    "たいいくかん": "TAIIKUKAN",
+    "としょしつ": "TOSHOSHITSU",
+    "ほけんしつ": "HOKENSHITSU",
+    "せんせい": "SENSEI",
+    "ともだち": "TOMODACHI",
+    "なまえ": "NAMAE",
+    "こくご": "KOKUGO",
+    "さんすう": "SANSUU",
+    "おんがく": "ONGAKU",
+    "ずこう": "ZUKOU",
+    "たいいく": "TAIIKU",
+    "りか": "RIKA",
+    "しゃかい": "SHAKAI",
+    "ひらがな": "HIRAGANA",
+    "かたかな": "KATAKANA",
+    "かんじ": "KANJI",
+    "すうじ": "SUUJI",
+    "しゅくだい": "SHUKUDAI",
+    "きゅうしょく": "KYUUSHOKU",
+    "そうじ": "SOUJI",
+    "やすみじかん": "YASUMIJIKAN",
+    "えんそく": "ENSOKU",
+    "うんどうかい": "UNDOUKAI",
+    "にっき": "NIKKI"
+  },
+  "⚽スポーツ": {
+    "やきゅう": "YAKYUU",
+    "さっかー": "SAKKA-",
+    "てにす": "TENISU",
+    "すいえい": "SUIEI",
+    "すもう": "SUMOU",
+    "からて": "KARATE",
+    "じゅうどう": "JUUDOU",
+    "けんどう": "KENDOU",
+    "たっきゅう": "TAKKYUU",
+    "らぐびー": "RAGUBI-",
+    "ばすけ": "BASUKE",
+    "ばれーぼーる": "BARE-BO-RU",
+    "ばどみんとん": "BADOMINTON",
+    "ごるふ": "GORUFU",
+    "すきー": "SUKI-",
+    "すけーと": "SUKE-TO",
+    "たいそう": "TAISOU",
+    "りくじょう": "RIKUJOU",
+    "まらそん": "MARASON",
+    "かけっこ": "KAKEKKO",
+    "なわとび": "NAWATOBI",
+    "てつぼう": "TETSUBOU",
+    "とびばこ": "TOBIBAKO",
+    "りれー": "RIRE-",
+    "つなひき": "TSUNAHIKI",
+    "たまいれ": "TAMAIRE",
+    "どっじぼーる": "DOJJIBO-RU",
+    "おにごっこ": "ONIGOKKO",
+    "たま": "TAMA",
+    "ぼーる": "BO-RU",
+    "ばっと": "BATTO",
+    "らけっと": "RAKETTO",
+    "ぐろーぶ": "GURO-BU",
+    "ごーる": "GO-RU",
+    "しゅーと": "SHU-TO",
+    "ぱす": "PASU",
+    "きっく": "KIKKU",
+    "じゃんぷ": "JANPU",
+    "だんす": "DANSU",
+    "おうえん": "OUEN",
+    "しあい": "SHIAI",
+    "ゆうしょう": "YUUSHOU",
+    "めだる": "MEDARU",
+    "れんしゅう": "RENSHUU",
+    "せんしゅ": "SENSHU"
+  },
+  "🌏しぜん": {
+    "そら": "SORA",
+    "うみ": "UMI",
+    "やま": "YAMA",
+    "かわ": "KAWA",
+    "いけ": "IKE",
+    "もり": "MORI",
+    "はやし": "HAYASHI",
+    "おか": "OKA",
+    "しま": "SHIMA",
+    "いわ": "IWA",
+    "いし": "ISHI",
+    "すな": "SUNA",
+    "つち": "TSUCHI",
+    "き": "KI",
+    "くさ": "KUSA",
+    "はな": "HANA",
+    "はっぱ": "HAPPA",
+    "たね": "TANE",
+    "えだ": "EDA",
+    "さくら": "SAKURA",
+    "うめ": "UME",
+    "ひまわり": "HIMAWARI",
+    "たんぽぽ": "TANPOPO",
+    "あさがお": "ASAGAO",
+    "どんぐり": "DONGURI",
+    "もみじ": "MOMIJI",
+    "ほし": "HOSHI",
+    "つき": "TSUKI",
+    "たいよう": "TAIYOU",
+    "ちきゅう": "CHIKYUU",
+    "うちゅう": "UCHUU",
+    "にじ": "NIJI",
+    "くも": "KUMO",
+    "あめ": "AME",
+    "ゆき": "YUKI",
+    "かぜ": "KAZE",
+    "こおり": "KOORI",
+    "かみなり": "KAMINARI",
+    "はれ": "HARE",
+    "くもり": "KUMORI",
+    "たいふう": "TAIFUU",
+    "はる": "HARU",
+    "なつ": "NATSU",
+    "あき": "AKI",
+    "ふゆ": "FUYU",
+    "あさ": "ASA",
+    "ひる": "HIRU",
+    "よる": "YORU",
+    "ゆうやけ": "YUUYAKE",
+    "ながれぼし": "NAGAREBOSHI"
+  },
+  "💬あいさつ・ぶん": {
+    "おはよう": "OHAYOU",
+    "こんにちは": "KONNICHIWA",
+    "こんばんは": "KONBANWA",
+    "おやすみ": "OYASUMI",
+    "ありがとう": "ARIGATOU",
+    "ごめんね": "GOMENNE",
+    "またね": "MATANE",
+    "さようなら": "SAYOUNARA",
+    "ただいま": "TADAIMA",
+    "おかえり": "OKAERI",
+    "いってきます": "ITTEKIMASU",
+    "いってらっしゃい": "ITTERASSHAI",
+    "いただきます": "ITADAKIMASU",
+    "ごちそうさま": "GOCHISOUSAMA",
+    "おねがいします": "ONEGAISHIMASU",
+    "よろしくね": "YOROSHIKUNE",
+    "はじめまして": "HAJIMEMASHITE",
+    "おめでとう": "OMEDETOU",
+    "だいじょうぶ": "DAIJOUBU",
+    "がんばれ": "GANBARE",
+    "やったね": "YATTANE",
+    "すごいね": "SUGOINE",
+    "うれしいな": "URESHIINA",
+    "たのしいね": "TANOSHIINE",
+    "おいしいね": "OISHIINE",
+    "いいてんき": "IITENKI",
+    "あそぼうよ": "ASOBOUYO",
+    "いっしょにいこう": "ISSHONIIKOU",
+    "またあした": "MATAASHITA",
+    "だいすき": "DAISUKI",
+    "ほんをよむ": "HONWOYOMU",
+    "そらがあおい": "SORAGAAOI",
+    "ほしがひかる": "HOSHIGAHIKARU",
+    "ねこがねる": "NEKOGANERU",
+    "いぬがはしる": "INUGAHASHIRU",
+    "はながさく": "HANAGASAKU",
+    "うみにいく": "UMINIIKU",
+    "てをあらう": "TEWOARAU",
+    "みずをのむ": "MIZUWONOMU",
+    "ぱんをたべる": "PANWOTABERU",
+    "うたをうたう": "UTAWOUTAU",
+    "えをかく": "EWOKAKU",
+    "ゆきがふる": "YUKIGAFURU",
+    "にじがでた": "NIJIGADETA",
+    "できたよ": "DEKITAYO"
+  }
+}
+const keys={}
+for(const row of ['QWERTYUIOP-','ASDFGHJKL','ZXCVBNM']){
  const line=document.createElement('div')
  line.className='row'
  for(const c of row){
@@ -58,38 +415,108 @@ for(const row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
  }
  el('board').append(line)
 }
-function start(l){
- clearTimeout(timer)
- level=l
- tabs.forEach((b,k)=>b.classList.toggle('on',l===k))
- deck=sets[l].slice()
- for(let j=deck.length-1;j>0;j--){
-  const k=Math.floor(Math.random()*(j+1))
-  ;[deck[j],deck[k]]=[deck[k],deck[j]]
+const letters=Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c=>[c,c]))
+const words=Object.assign({},...Object.values(groups))
+const all={...letters,...words}
+const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
+const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
+const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
+let stats={total:0,recent:[],review:[],days:{},course:0,count:5}
+function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
+try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
+function save(){
+ try{localStorage.setItem(storage,JSON.stringify(stats))}catch{warn()}
+}
+for(const name in courses)mode.add(new Option(name,name))
+mode.selectedIndex=stats.course
+count.value=stats.count
+const gifts=['🥚','🐣','🐥','🐰','🐼','🦊','🐬','🦄','🐲','👑']
+const level=()=>Math.floor(stats.total/20)+1
+const day=d=>(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())
+function report(){
+ const badge=gifts[Math.min(level()-1,gifts.length-1)]
+ el('score').textContent=badge+' レベル '+level()+'　⭐ '+stats.total+'　つぎまで '+(20-stats.total%20)+'こ'
+ el('days').replaceChildren()
+ for(let j=6;j>=0;j--){
+  const d=new Date()
+  d.setDate(d.getDate()-j)
+  const cell=document.createElement('div')
+  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.days[day(d)]?'🌟':'○')
+  el('days').append(cell)
  }
- n=i=0
- locked=false
+ el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
+ el('history').innerText='れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
+ Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
+}
+let roundKeys,deck,n,i,locked,audio,timer,miss,good,attempts,started,unlock
+function shuffle(a){
+ for(let j=a.length-1;j>0;j--){
+  const k=Math.floor(Math.random()*(j+1))
+  ;[a[j],a[k]]=[a[k],a[j]]
+ }
+ return a
+}
+function start(){
+ clearTimeout(timer)
+ stats.course=mode.selectedIndex
+ stats.count=Number(count.value)
+ save()
+ const reviewOnly=mode.value==='🔁 ふくしゅう'
+ const pool=reviewOnly?stats.review.slice():Object.keys(courses[mode.value])
+ const recent=w=>stats.recent.indexOf(w)
+ const sorted=shuffle(pool).sort((a,b)=>recent(a)-recent(b))
+ const review=sorted.filter(w=>stats.review.includes(w)).slice(0,Math.ceil(stats.count/5))
+ deck=shuffle([...new Set([...review,...sorted])].slice(0,stats.count))
+ n=i=good=attempts=roundKeys=0
+ locked=miss=false
+ unlock=''
+ started=performance.now()
+ report()
  draw()
 }
 function draw(){
- const end=n===5
- el('stars').innerHTML='<b>'+'★'.repeat(n)+'</b>'+'☆'.repeat(5-n)
- el('again').hidden=!end
- el('letters').hidden=end
- el('letters').style.display=end?'none':'flex'
- el('word').textContent=end?'🏆 ほし ５こ！':deck[n][0]
- const s=end?'':deck[n][1]
- el('letters').innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
+ const end=n===deck.length
+ const w=deck[n],s=end?'':all[w]
+ const done=n+Number(locked)
+ el('stars').innerHTML=done+' / '+deck.length+'　<b>'+'★'.repeat(done)+'</b>'+'☆'.repeat(deck.length-done)
+ el('again').hidden=!end||!n
+ const box=el('letters')
+ box.style.display=end?'none':'flex'
+ box.style.setProperty('--size',Math.max(6,s.length))
+ box.classList.toggle('long',s.length>8)
+ el('word').textContent=end?(n?'🏆 ほし '+n+'こ！':'🌟 ふくしゅうは ないよ'):letters[w]?'この キーは どこかな？':w
+ box.innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
  for(const c in keys)keys[c].classList.toggle('lit',!locked&&s[i]===c)
- el('hint').textContent=end?'やったね！ クリア！':locked?'すごい！ ほしを ゲット！':s[i]+' を おそう！'
+ el('hint').textContent=end?(n?'せいかくさ '+Math.round(100*good/attempts)+'%　'+(unlock||'クリア！'):'ほかの コースを えらぼう！'):locked?(stats.total%20===0?unlock:'すごい！ ほしを ゲット！'):s[i]+' を おそう！'
 }
 function type(c){
- if(locked||n===5)return
- if(c!==deck[n][1][i]){
-  el('hint').textContent='おしい！ '+deck[n][1][i]+' を さがそう'
+ if(locked||n===deck.length)return
+ const w=deck[n],s=all[w]
+ attempts++;roundKeys++
+ if(c!==s[i]){
+  miss=true
+  if(!stats.review.includes(w)){stats.review.push(w);save()}
+  el('hint').textContent='おしい！ '+s[i]+' を さがそう'
   return
  }
- locked=++i===deck[n][1].length
+ good++
+ locked=++i===s.length
+ if(locked){
+  const r=stats.days[day(new Date())]??={n:0,keys:0,good:0,ms:0}
+  r.n++
+  r.good+=s.length
+  r.keys+=roundKeys
+  roundKeys=0
+  r.ms+=performance.now()-started
+  stats.total++
+  stats.recent=stats.recent.filter(v=>v!==w).concat(w)
+  if(!miss)stats.review=stats.review.filter(v=>v!==w)
+  if(stats.total%20===0)unlock='レベルアップ！ '+(gifts[level()-1]||'⭐')
+  save()
+  report()
+  timer=setTimeout(()=>{n++;i=0;miss=locked=false;started=performance.now();draw()},600)
+ }
+ draw()
  if(audio){
   const o=audio.createOscillator(),g=audio.createGain()
   o.frequency.value=locked?880:550
@@ -98,18 +525,18 @@ function type(c){
   o.connect(g).connect(audio.destination)
   o.start();o.stop(audio.currentTime+.21)
  }
- draw()
- if(locked)timer=setTimeout(()=>{n++;i=0;locked=false;draw()},600)
 }
 document.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
- if(/^Key[A-Z]$/.test(e.code)){e.preventDefault();type(e.code.slice(-1))}
+ if(/^Key[A-Z]$/.test(e.code)||e.code==='Minus'){
+  e.preventDefault()
+  type(e.code==='Minus'?'-':e.code.slice(-1))
+ }
 })
-tabs.forEach((b,l)=>b.onclick=()=>start(l))
-el('again').onclick=()=>start(level)
+mode.onchange=count.onchange=el('play').onclick=el('again').onclick=start
 el('sound').onclick=()=>{
  if(audio){audio.close();audio=null}else audio=new AudioContext()
  el('sound').textContent='♪ おと '+(audio?'ON':'OFF')
 }
-start(0)
+start()
 </script></html>
