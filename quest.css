@@ -58,3 +58,10 @@
 .weight{display:flex;max-width:390px;margin:4px auto;justify-content:space-between;align-items:center}
 #settingsMessage{color:#66ffc9}
 @media(max-width:560px){.homeGrid{gap:8px}.cover{font-size:24px;height:108px}.gameCard{font-size:13px}.gameCard b{padding:8px}.questInfo,#feedback{font-size:14px}#arena{padding:12px 7% 6px;min-height:150px}}
+#problem .columnSum{display:inline-block;font-size:clamp(26px,4vh,36px)}
+#problem .arithRow{grid-auto-columns:1.25em;gap:4px}
+#problem .arithRow b{height:1.22em;border-radius:6px}
+#problem .slot{background:#343968}
+#problem .focusDigit{background:#524a64;color:#ffe079}
+#problem .slot.focusDigit{background:#ffdb65;box-shadow:0 0 10px #ffce5266}
+@media(max-height:810px){#quest #arena{min-height:110px;padding-top:5px}#arena .pixel{width:68px}#quest #pad button{padding:5px}}

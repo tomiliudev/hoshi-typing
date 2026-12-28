@@ -262,7 +262,7 @@ function setMode(learn){
  learning=learn
  for(const id of ['learn','battle'])el(id).setAttribute('aria-pressed',String((id==='learn')===learn))
  const game=el('mathGame')
- game.innerHTML=learning?'':`<div class="sum"><b id="problem"></b> = <output id="answer"></output></div>
+ game.innerHTML=learning?'':`<div id="problem" class="sum"></div>
  <div id="feedback" role="status"></div><div id="explain"></div><div id="pad"></div>`
  if(learning){
   busy=true
@@ -306,9 +306,7 @@ function drawBattle(){
  el('field').innerHTML=`<div class="questInfo"><b>${icon} ${bossRound?'BOSS':name}</b><b>⚔️ ${mission.math} / ${mission.mathGoal}</b><b>🔥 ${quest.combo}</b></div>
  <div id="arena"><div id="hero">${sprite(-1)}<b>${gear[treasure()]}</b></div>
  <div id="foe">${sprite(enemy)}<b>${beasts[enemy]}</b><progress id="hp" value="${10-quest.total%10}" max="10"></progress></div><div id="impact"></div></div>`
- el('answer').textContent='?'
- el('problem').textContent=formula(question)
- el('feedback').textContent=tr('すうじを いれて OK！','输入数字后按 OK！')
+ renderDigits()
  el('explain').replaceChildren()
 }
 function endMath(){
@@ -321,15 +319,45 @@ function endMath(){
  dialog.showModal()
  syncQuestMusic()
 }
+function unitsFirst(){
+ return question.op==='+'||question.op==='−'
+}
+function renderDigits(){
+ const {a,b,op,answer}=question
+ const problem=el('problem')
+ if(!unitsFirst()){
+  problem.innerHTML=formula(question)+' = <output id="answer">'+(input||'?')+'</output>'
+  el('feedback').textContent=tr('ひだりから いれて OK！','从左往右输入后按 OK！')
+  return
+ }
+ const length=String(answer).length
+ const width=Math.max(String(a).length,String(b).length,length)
+ const next=width-1-input.length
+ function row(value,sign='',result=false){
+  const digits=[...String(value).padStart(width)].map((digit,j)=>{
+   const active=input.length<length&&j===next
+   const slot=result&&j>=width-length
+   return '<b class="'+(active?'focusDigit ':'')+(slot?'slot':'')+'">'+digit+'</b>'
+  }).join('')
+  return '<div '+(result?'id="answer" ':'')+'class="arithRow'+(result?' sumResult':'')+'"><b>'+sign+'</b>'+digits+'</div>'
+ }
+ problem.innerHTML='<div class="columnSum">'+row(a)+row(b,op)+row(input,'',true)+'</div>'
+ const place=['一','十','百','千'][input.length]
+ el('feedback').textContent=input.length===length?tr('こたえを たしかめて OK！','检查答案后按 OK！'):
+  tr(place+'のくらいを いれよう！', '请输入'+(input.length===0?'个':place)+'位数字！')
+}
 function mathKey(key){
  if(page!=='quest'||learning||busy||el('mathEnd').open)return
  if(day(new Date())!==today){checkDate();return}
  if(key!=='OK'){
-  input=key==='⌫'?input.slice(0,-1):(input+key).slice(0,4)
-  el('answer').textContent=input||'?'
+  if(key==='⌫')input=unitsFirst()?input.slice(1):input.slice(0,-1)
+  else if(unitsFirst()){
+   if(input.length<String(question.answer).length)input=key+input
+  }else input=(input+key).slice(0,4)
+  renderDigits()
   return
  }
- if(!input)return
+ if(!input||(unitsFirst()&&input.length<String(question.answer).length))return
  if(soundEnabled&&window.AudioContext){
   audio??=new AudioContext()
   if(audio.state==='suspended')audio.resume()
@@ -341,7 +369,7 @@ function mathKey(key){
   if(!quest.missed.some(q=>formula(q)===formula(question)))quest.missed.push({...question,day:today})
   save()
   input=''
-  el('answer').textContent='?'
+  renderDigits()
   el('field').querySelector('.questInfo b:last-child').textContent='🔥 0'
   el('feedback').textContent=mistakes===1?tr('もういちど かんがえよう！','再想一想！'):mistakes===2?tr('ヒントを みてね','看看提示'):tr('いっしょに かくにんしよう','一起看看解法')
   if(mistakes>1)el('explain').innerHTML=hints(question,Math.min(3,mistakes))
