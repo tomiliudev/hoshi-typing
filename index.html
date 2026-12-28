@@ -103,14 +103,33 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 #parents td,#parents th{padding:6px 1px;border-bottom:1px solid #ffffff20}
 #parents small,#stamps small{font-size:12px}
 #results{font-size:14px;border-bottom:1px solid #ffffff24;padding-bottom:12px}
+#prizeLine,#dailyPrize,#cardPrize{color:#ffe38b;overflow-wrap:anywhere}
+#prizeLine{font-size:14px;margin:5px auto}
+#dailyPrize{white-space:pre-line}
+#cardPrize{font-size:19px}
+#cardGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px auto}
+#cardGrid div{border:1px dashed #636b9c;border-radius:12px;display:grid;place-content:center;min-height:54px;color:#b2bbdc;font-size:14px}
+#cardGrid .earned{background:#fff0b4;color:#452c50;border:1px solid #ffc561}
+#cardGrid .upcoming{border:2px solid #6bffe3;color:#6bffe3}
+#cardGrid small{color:inherit;font-size:12px}
+#cardNav,#rewardForm{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px auto}
+#cardNav button:disabled{opacity:.4;cursor:default}
+#rewardBox{background:#272c58;border-radius:14px;padding:10px;margin:12px auto;overflow-wrap:anywhere}
+#rewardBox input{font:inherit;max-width:90%;padding:9px;border-radius:9px;border:0}
+#rewardBox button,#cardNav button{padding:8px 12px}
+#rewardForm button{background:#ffde72;color:#1d2246}
+#rewardStatus{color:#93ffdb}
+#rewardBox h3{margin:2px}
+@media(max-width:500px){#cardGrid{grid-template-columns:repeat(5,1fr)}}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
 <header><h1>🏎️ ほしあつめレース</h1><aside><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
 <div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
+<div id="prizeLine"></div>
 <dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
-<h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p>
+<h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p><p id="dailyPrize"></p>
 <button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button><br><button type="button" id="resetFinished" style="font-size:12px">保護者用・今日のミッションをリセット</button></dialog>
 <div id="score"></div><div id="notice"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
@@ -134,11 +153,19 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 <div id="board"></div>
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details name="records" id="stamps"><summary>📅 スタンプカード</summary>
-<div id="missionLog"></div><div id="days"></div>
+<div id="cardNav"><button id="prevCard">◀ まえ</button><b id="cardNumber"></b><button id="nextCard">つぎ ▶</button></div>
+<div id="cardPrize"></div><div id="cardGrid"></div>
+<div id="missionLog"></div><small>1日 1こ。おやすみしても スタンプは へらないよ！</small>
+<h3>さいきんの 7日かん</h3><div id="days"></div>
 <small>🏆 ミッションたっせい　🌟 れんしゅう　- おやすみ</small></details>
 <details name="records" id="collection"><summary>🏎️ ガレージ</summary>
 <div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
+<div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
+<label>カード <select id="rewardPage"></select></label>
+<form id="rewardForm"><input id="rewardName" aria-label="プレゼントの名前" maxlength="40" required placeholder="例：いっしょにカートにのる"><button>保存</button></form>
+<div id="rewardStatus" role="status"></div><button id="handed" type="button">渡したことを記録</button>
+<small>ミッション達成日を累計します。設定と記録はこのブラウザだけに保存されます。</small></div>
 <h3>直近7回の練習日</h3>
 <table><thead><tr><th>日付</th><th>正しい入力</th><th>正確さ</th><th>文字/分</th><th>練習時間</th></tr></thead><tbody id="history"></tbody></table>
 <small>完了した問題のみを集計。練習時間は分と秒で表示します。</small>
@@ -518,7 +545,7 @@ const all={...letters,...words}
 const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
 const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
-let stats={missions:{},run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
+let stats={prizes:{},missions:{},run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
 function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
 try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
 function save(){
@@ -586,6 +613,91 @@ const daily=el('daily')
 let today,mission
 function completedDays(){
  return Object.values(stats.missions).filter(m=>m.good>=m.goal).length
+}
+let shownCard=null
+const prizeSize=30
+const rewardPage=el('rewardPage'),rewardName=el('rewardName')
+function prizeName(page){
+ return stats.prizes[page]?.name||'おうちのひとと きめよう！'
+}
+function rewardEditor(){
+ const page=Number(rewardPage.value)
+ const prize=stats.prizes[page]
+ const ready=completedDays()>=page*prizeSize
+ rewardName.value=prize?.name||''
+ el('rewardForm').hidden=!!prize?.given
+ el('rewardForm').style.display=prize?.given?'none':'flex'
+ el('handed').hidden=!ready||!prize?.name||!!prize.given
+ el('rewardStatus').textContent=prize?.given?prize.name+'（'+prize.given+' にお渡し済み）':
+  ready?'30日達成！ '+(prize?.name?'渡したら下のボタンで記録できます。':'プレゼントを設定してください。'):
+  '達成まであと'+(page*30-completedDays())+'日'
+}
+function renderCards(reset=false){
+ const dates=Object.keys(stats.missions).filter(k=>stats.missions[k].good>=stats.missions[k].goal)
+  .sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}))
+ const count=dates.length
+ const current=Math.floor(count/prizeSize)+1
+ const pending=Array.from({length:current-1},(_,i)=>i+1).find(i=>!stats.prizes[i]?.given)
+ const featured=pending||current
+ const line=pending?'🎉 '+pending+'まいめ たっせい！ 🎁 '+prizeName(pending):
+  '🎁 あと '+(current*30-count)+'日　'+prizeName(current)
+ el('prizeLine').textContent=line
+ el('dailyPrize').textContent=line+(pending?'\nおうちのひとに みせよう！':'')
+ if(reset)shownCard=null
+ const page=Math.min(shownCard||featured,current)
+ const offset=(page-1)*30
+ const earned=Math.max(0,Math.min(30,count-offset))
+ el('cardNumber').textContent=page+'まいめ　'+earned+' / 30'
+ el('prevCard').disabled=page<=1
+ el('nextCard').disabled=page>=current
+ el('cardPrize').textContent='🎁 '+prizeName(page)+(stats.prizes[page]?.given?'　✓ もらったよ！':earned===30?'　🎉 たっせい！':'　あと '+(30-earned)+'日')
+ el('cardGrid').replaceChildren()
+ for(let i=0;i<30;i++){
+  const tile=document.createElement('div')
+  const date=dates[offset+i]
+  if(date){
+   tile.className='earned'
+   tile.title=date
+   const label=document.createElement('small')
+   label.textContent=date.split('-').slice(1).join('/')
+   tile.append(i===29?'🎁':'🏆',label)
+  }else{
+   if(i===earned)tile.className='upcoming'
+   tile.textContent=i===29?'🎁':i+1
+  }
+  el('cardGrid').append(tile)
+ }
+ el('missionLog').textContent='🏆 これまでに '+count+'日 たっせい！'
+ el('prevCard').onclick=()=>{shownCard=page-1;renderCards()}
+ el('nextCard').onclick=()=>{shownCard=page+1;renderCards()}
+ if(rewardPage.options.length!==current+1||reset){
+  rewardPage.replaceChildren()
+  for(let i=1;i<=current+1;i++){
+   rewardPage.add(new Option(i+'枚目（累計'+i*30+'日）'+(stats.prizes[i]?.given?' ✓':''),i))
+  }
+  rewardPage.value=featured
+  rewardEditor()
+ }
+}
+rewardPage.onchange=rewardEditor
+el('rewardForm').onsubmit=e=>{
+ e.preventDefault()
+ const name=rewardName.value.trim()
+ if(!name||stats.prizes[rewardPage.value]?.given)return
+ stats.prizes[rewardPage.value]={name}
+ save()
+ renderCards()
+ rewardEditor()
+ el('rewardStatus').textContent='保存しました。'+el('rewardStatus').textContent
+}
+el('handed').onclick=()=>{
+ const page=Number(rewardPage.value),prize=stats.prizes[page]
+ if(!prize?.name||prize.given||completedDays()<page*30)return
+ if(!window.confirm('「'+prize.name+'」を渡したことを記録しますか？'))return
+ prize.given=day(new Date())
+ save()
+ renderCards(true)
+ el('rewardStatus').textContent=page+'枚目をお渡し済みにしました。'+el('rewardStatus').textContent
 }
 function renderMission(){
  const left=Math.max(0,mission.goal-mission.good)
@@ -659,7 +771,7 @@ function report(){
   cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'-')
   el('days').append(cell)
  }
- el('missionLog').textContent='🏆 ミッション '+completedDays()+'日 たっせい！'
+ renderCards()
  const records=Object.entries(stats.days)
  el('results').textContent='練習 '+records.length+'日　優勝 '+stats.wins+'回　ボス撃破 '+stats.bossWins+'回　復習 '+stats.review.length+'問'
  const history=el('history')
@@ -1054,6 +1166,7 @@ function type(c){
  paint()
  good++
  mission.good++
+ if(mission.good===mission.goal)renderCards(true)
  renderMission()
  move()
  locked=++i===s.length
@@ -1107,6 +1220,7 @@ function type(c){
 }
 document.addEventListener('keydown',e=>{
  if(daily.open)return
+ if(e.target?.tagName==='INPUT'||e.target?.isContentEditable)return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^Key[A-Z]$/.test(e.code)||e.code==='Minus'){
   e.preventDefault()
@@ -1144,6 +1258,7 @@ el('resetToday').onclick=el('resetFinished').onclick=()=>{
  if(!accepted)return
  if(today!==day(new Date()))return checkDate()
  mission=stats.missions[today]={goal:mission.goal,good:0,keys:0,done:false,rest:false}
+ renderCards(true)
  save()
  renderMission()
  report()
