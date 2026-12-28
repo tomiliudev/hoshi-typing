@@ -45,7 +45,7 @@ function navigate(next){
   start()
  }else if(page==='quest'){
   learning=false
-  world=7
+  world=AUTO
   buildQuest()
  }else{
   updateGarage()
@@ -162,12 +162,84 @@ function mixType(){
  return pick
 }
 const formula=q=>q.a+' '+q.op+' '+q.b
+const AUTO=8
+const stepSize=5
+quest.steps??={}
+function route(){
+ const steps=[]
+ for(const [k,op,regrouping] of [
+  [0,'+',false],[0,'−',false],
+  [1,'+',false],[2,'−',false],[1,'+',true],[2,'−',true],
+  [3,'+',false],[4,'−',false],[3,'+',true],[4,'−',true]
+ ]){
+  const rule=op==='+'?pref.plus:pref.minus
+  if(!pref.weights[k]||rule!=='any'&&(rule==='yes')!==regrouping)continue
+  const name=k===0?tr('1けたの','一位数')+(op==='+'?tr('たし算','加法'):tr('ひき算','减法')):
+   topicsMath[k]+' · '+tr((op==='+'?'くり上がり':'くり下がり')+(regrouping?'あり':'なし'),(regrouping?'':'不')+(op==='+'?'进位':'退位'))
+  steps.push({k,op,regrouping,id:k+op+Number(regrouping),name})
+ }
+ // If the only allowed single-digit additions require carrying, keep them available.
+ if(pref.weights[0]&&pref.plus==='yes')steps.unshift({k:0,op:'+',regrouping:true,id:'0+1',name:tr('1けたのたし算・くり上がり','一位数进位加法')})
+ for(const k of [5,6]){
+  if(!pref.weights[k])continue
+  for(let row=1;row<=pref.table;row++){
+   steps.push({k,row,id:k+':'+row,name:topicsMath[k]+' · '+row+tr('のだん','的口诀')})
+  }
+ }
+ return steps
+}
+function currentStep(){
+ if(world!==AUTO)return null
+ const steps=route()
+ const index=steps.findIndex(step=>(quest.steps[step.id]||0)<stepSize)
+ return index<0?null:{...steps[index],number:index+1}
+}
+function showStep(step){
+ const label=el('pathInfo')
+ label.hidden=world!==AUTO
+ if(label.hidden)return
+ label.textContent=step?'STEP '+step.number+'　'+step.name+'　'+(quest.steps[step.id]||0)+' / '+stepSize:
+  tr('🏆 ぜんぶクリア！ ミックスで れんしゅう','🏆 全部过关！混合练习')
+}
+function fitsStep(q,step){
+ if(!step)return true
+ if(q.k!==step.k)return false
+ if(q.k>=5)return q.row===step.row
+ return q.op===step.op&&regroup(q.a,q.b,q.op)===step.regrouping
+}
+function stepProblem(step){
+ const {k,op,row,regrouping}=step
+ if(k>=5){
+  const f=rand(1,9)
+  return k===5?{k,row,op:'×',a:row,b:f,answer:row*f}:{k,row,op:'÷',a:row*f,b:row,answer:f}
+ }
+ const min=k===0?1:k<=2?10:100
+ // Construct from the units up. Only the units column may carry or borrow.
+ let a=0,b=0
+ for(let d=1;d<=min;d*=10){
+  const lo=d===min?1:0
+  const change=regrouping&&d===1
+  let x,y
+  if(op==='+'){
+   x=rand(change?1:lo,change?9:9-lo-(regrouping&&d===10?1:0))
+   y=change?rand(10-x,9):rand(lo,9-x-(regrouping&&d===10?1:0))
+  }else{
+   const borrow=regrouping&&d===10?1:0
+   x=rand(lo+borrow,change?8:9)
+   y=change?rand(x+1,9):rand(lo,x-borrow)
+  }
+  a+=d*x;b+=d*y
+ }
+ return {k,a,b,op,answer:op==='+'?a+b:a-b}
+}
 function newQuestion(){
- const k=world===7?mixType():world
- let q=quest.missed.find(item=>item.day!==today&&item.k===k&&valid(item))
+ const step=currentStep()
+ showStep(step)
+ const k=step?step.k:world>=7?mixType():world
+ let q=quest.missed.find(item=>item.day!==today&&item.k===k&&valid(item)&&fitsStep(item,step))
  if(!q){
   for(let i=0;i<25;i++){
-   q=generate(k)
+   q=step?stepProblem(step):generate(k)
    if(!quest.recent?.includes(formula(q)))break
   }
  }
@@ -190,7 +262,11 @@ function recordAnswer(){
  if(mistakes)quest.missed.push({...q,day:today})
  quest.recent=[...(quest.recent||[]),formula(q)].slice(-12)
  mission.math++
- if(world===7){
+ const step=currentStep()
+ if(step){
+  quest.steps[step.id]=(quest.steps[step.id]||0)+1
+  showStep(step)
+ }else if(world>=7){
   mission.distribution??=Array(7).fill(0)
   mission.distribution[q.k]++
  }
@@ -271,7 +347,7 @@ let enemy
 function buildQuest(){
  el('quest').innerHTML=`<div class="tabs"><button id="battle">${tr('⚔️ バトル','⚔️ 战斗')}</button><button id="learn">${tr('📖 まなぶ','📖 学习')}</button>
  <select id="world" aria-label="${tr('ワールド','世界')}"></select></div>
- <div id="field"></div><div id="mathGame"></div>
+ <div id="pathInfo" style="color:#ffdf7b;font-size:15px"></div><div id="field"></div><div id="mathGame"></div>
  <details><summary>${tr('📚 モンスターずかん と そうび','📚 怪物图鉴和装备')}</summary><div id="book"></div></details>
  <dialog id="mathEnd"><h2></h2><p></p><button id="leaveMath"></button><button id="moreMath">${tr('もっと あそぶ','继续玩')}</button><button id="mathHome"></button></dialog>`
  for(const [k,[name,icon]] of worlds.entries()){
@@ -280,6 +356,7 @@ function buildQuest(){
   opt.disabled=lock
   el('world').add(opt)
  }
+ el('world').add(new Option(tr('🌱 おまかせ・やさしい順','🌱 自动练习・由易到难'),AUTO),0)
  el('world').value=world
  el('world').onchange=()=>{world=Number(el('world').value);el('world').blur();setMode(learning)}
  el('learn').onclick=()=>setMode(true)
@@ -297,8 +374,10 @@ function setMode(learn){
  <div id="feedback" role="status"></div><div id="explain"></div><div id="pad"></div>`
  if(learning){
   busy=true
-  const k=world===7?mixType():world
-  const q=k===5?{k,a:Math.min(3,pref.table),b:4,op:'×',answer:Math.min(3,pref.table)*4}:k===6?{k,a:Math.min(3,pref.table)*4,b:Math.min(3,pref.table),op:'÷',answer:4}:generate(k)
+  const step=currentStep()
+  showStep(step)
+  const k=step?step.k:world>=7?mixType():world
+  const q=step?stepProblem(step):k===5?{k,a:Math.min(3,pref.table),b:4,op:'×',answer:Math.min(3,pref.table)*4}:k===6?{k,a:Math.min(3,pref.table)*4,b:Math.min(3,pref.table),op:'÷',answer:4}:generate(k)
   el('field').innerHTML='<h3>'+worlds[k][1]+' '+topicsMath[k]+'　⚔️ '+mission.math+' / '+mission.mathGoal+'</h3>'
   game.innerHTML=`<h2>${formula(q)} = ${q.answer}</h2><div class="lesson">${hints(q,3)}</div>
   <p><button id="nextExample">${tr('つぎの れい','下一个例子')}</button></p><small>${tr('れんしゅうは バトルで！','去战斗模式练习吧！')}</small>`
@@ -316,7 +395,8 @@ function setMode(learn){
  syncQuestMusic()
 }
 function example(k){
- const q=generate(k)
+ const step=currentStep()
+ const q=step?stepProblem(step):generate(k)
  el('mathGame').querySelector('h2').textContent=formula(q)+' = '+q.answer
  el('mathGame').querySelector('.lesson').innerHTML=hints(q,3)
 }
@@ -325,7 +405,7 @@ function updateBook(){
 }
 function drawBattle(){
  const bossRound=quest.total%30>=20
- const region=world===7?question.k:world
+ const region=world>=7?question.k:world
  if(!quest.encounter||quest.encounter.number!==Math.floor(quest.total/10)||quest.encounter.world!==world){
   quest.encounter={number:Math.floor(quest.total/10),world,region}
  }
