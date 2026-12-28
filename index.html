@@ -111,7 +111,7 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 <div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
 <dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
 <h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p>
-<button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button></dialog>
+<button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button><br><button type="button" id="resetFinished" style="font-size:12px">保護者用・今日のミッションをリセット</button></dialog>
 <div id="score"></div><div id="notice"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
@@ -144,6 +144,7 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 <small>完了した問題のみを集計。練習時間は分と秒で表示します。</small>
 <p id="results"></p>
 <h3>設定</h3><small>記録はこのブラウザに保存されます。レベルをリセットしても練習記録は残ります。</small>
+<p><button type="button" id="resetToday">今日のミッションをリセット</button></p>
 <p><button id="resetLevel" type="button">レベルを リセット</button></p>
 <div id="resetStatus" role="status"></div></details></main>
 <script>
@@ -1130,6 +1131,28 @@ el('play').onclick=()=>{
  }
  syncMusic()
  draw()
+}
+el('resetToday').onclick=el('resetFinished').onclick=()=>{
+ checkDate()
+ const before=performance.now()
+ const accepted=window.confirm('今日のミッションを0文字に戻しますか？\n今日の達成マークも取り消します。目標は'+mission.goal+'文字のままです。\nレベル・練習成績・過去のスタンプは残ります。')
+ if(pausedAt===null&&phase==='running'&&!locked){
+  const delay=performance.now()-before
+  started+=delay
+  lastTick+=delay
+ }
+ if(!accepted)return
+ if(today!==day(new Date()))return checkDate()
+ mission=stats.missions[today]={goal:mission.goal,good:0,keys:0,done:false,rest:false}
+ save()
+ renderMission()
+ report()
+ if(daily.open){
+  daily.close()
+  if(mode.value==='🔁 ふくしゅう'&&!stats.review.length)mode.value=adventure
+  start()
+ }
+ el('resetStatus').textContent='今日のミッションを0文字に戻しました。'
 }
 el('resetLevel').onclick=()=>{
  const before=performance.now()
