@@ -34,7 +34,7 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 @keyframes pop{0%{scale:.9}45%{scale:1.1}100%{scale:1}}
 </style>
 <main>
-<header><h1>🌟 ほしあつめタイピング</h1><button id="sound">♪ おと OFF</button></header>
+<header><h1>🌟 ほしあつめタイピング</h1><button id="sound" aria-pressed="true">♪ おと ON</button></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
 <section>
@@ -539,9 +539,14 @@ function draw(){
   }
  }
 }
+let soundEnabled=true
 function type(c){
  if(pausedAt!==null||locked||n===deck.length)return
  const w=deck[n],s=all[w]
+ if(soundEnabled && window.AudioContext){
+  audio ??= new AudioContext()
+  if(audio.state==='suspended')audio.resume()
+ }
  attempts++;roundKeys++
  if(c!==s[i]){
   miss=true
@@ -595,8 +600,10 @@ el('play').onclick=()=>{
  draw()
 }
 el('sound').onclick=()=>{
- if(audio){audio.close();audio=null}else audio=new AudioContext()
- el('sound').textContent='♪ おと '+(audio?'ON':'OFF')
+ soundEnabled=!soundEnabled
+ if(!soundEnabled && audio){audio.close();audio=null}
+ el('sound').setAttribute('aria-pressed',String(soundEnabled))
+ el('sound').textContent='♪ おと '+(soundEnabled?'ON':'OFF')
 }
 start()
 </script></html>
