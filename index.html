@@ -75,7 +75,9 @@ main{padding:10px 0}nav{margin:8px auto}
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
 <div id="days"></div><div id="gifts"></div><div id="history"></div>
-<small>きろくは このブラウザだけに のこるよ</small></details></main>
+<small>きろくは このブラウザだけに のこるよ</small>
+<p><button id="resetLevel" type="button">レベルを リセット</button></p>
+<div id="resetStatus" role="status"></div></details></main>
 <script>
 const el=id=>document.getElementById(id)
 const groups={
@@ -691,6 +693,7 @@ function type(c){
   r.keys+=roundKeys
   roundKeys=0
   r.ms+=performance.now()-started
+  el('resetStatus').textContent=''
   stats.total++
   window.cancelAnimationFrame?.(frame)
   if(n+1===deck.length){
@@ -744,6 +747,22 @@ el('play').onclick=()=>{
   pulse()
  }
  draw()
+}
+el('resetLevel').onclick=()=>{
+ const before=performance.now()
+ const accepted=window.confirm('レベルを 1 に もどす？\n星は 0こ、ごほうびは 🥚 からになります。\n勝利回数・スタンプ・練習記録・復習リストは残ります。')
+ if(pausedAt===null&&phase==='running'&&!locked){
+  const elapsed=performance.now()-before
+  started+=elapsed
+  lastTick+=elapsed
+ }
+ if(!accepted)return
+ stats.total=0
+ unlock=''
+ save()
+ report()
+ el('resetStatus').textContent='🥚 レベル 1 に もどしたよ！'
+ if(el('hint').textContent.includes('レベルアップ'))el('hint').textContent='レベル 1 から スタート！'
 }
 el('sound').onclick=()=>{
  soundEnabled=!soundEnabled
