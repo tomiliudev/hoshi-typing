@@ -183,7 +183,7 @@ function hints(q,step){
  const note=split&&b!==split?`${a} ${op} ${split} = ${part}　→　${part} ${op} ${b-split} = ?`:
   tr('一のくらいから けいさんしよう','从个位开始计算')
  if(step===2)return note
- const width=Math.max(String(a).length,String(answer).length)+2
+ const width=Math.max(String(a).length,String(b).length,String(answer).length)
  let marks='',carry=0
  const steps=[]
  for(let d=1;d<=a||d<=b;d*=10){
@@ -195,8 +195,13 @@ function hints(q,step){
   marks=(next?'¹':' ')+marks
   carry=next
  }
- const pad=n=>String(n).padStart(width)
- return '<pre>'+(op==='+'?(marks+' ').padStart(width)+'\n':'')+pad(a)+'\n'+op+String(b).padStart(width-1)+'\n'+'─'.repeat(width)+'\n'+pad(answer)+'</pre><div>'+steps.join('<br>')+'</div>'
+ // Give the operator its own column regardless of the font used for minus.
+ const row=(value,sign='',kind='')=>{
+  const digits=String(value).padStart(width)
+  return `<div class="arithRow ${kind}"><b>${sign}</b>${[...digits].map(d=>'<b>'+d+'</b>').join('')}</div>`
+ }
+ const carryRow=op==='+'&&marks.trim()?row((marks+' ').slice(-width),'','carry'):''
+ return '<div class="columnSum">'+carryRow+row(a)+row(b,op)+row(answer,'','sumResult')+'</div><div>'+steps.join('<br>')+'</div>'
 }
 // Original pixel sprites assembled from a small palette.
 function sprite(kind){

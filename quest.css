@@ -44,7 +44,11 @@
 #mathEnd::backdrop{background:#03051daa}
 #explain,.lesson{font-size:17px;display:flex;gap:20px;justify-content:center;align-items:center;flex-wrap:wrap;color:#ffde84}
 #explain:not(:empty),.lesson{padding:10px;margin-bottom:12px;background:#0b1334;border-radius:10px}
-#quest pre{font:bold 25px monospace;text-align:left;margin:0;line-height:1.2}
+.columnSum{font:bold 25px/1.25 monospace;font-variant-numeric:tabular-nums}
+.arithRow{display:grid;grid-auto-flow:column;grid-auto-columns:1.08em;text-align:center}
+.arithRow b{display:grid;place-items:center}
+.arithRow.carry b{font-size:20px;color:#8dffdb}
+.arithRow.sumResult{border-top:2px solid currentColor;margin-top:4px;padding-top:4px}
 .apples,.bestiary{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .apples b,.bestiary>div{padding:8px;border-radius:8px;background:#384773}
 .bestiary .pixel{width:62px}
