@@ -1289,10 +1289,13 @@ function start(){
  stats.count=Number(count.value)
  save()
  const pool=mode.value===reviewKey?poolForReview():courses[mode.value].slice()
- const recent=w=>stats.recent.indexOf(w)
- const sorted=shuffle(pool).sort((a,b)=>recent(a)-recent(b))
- const review=sorted.filter(w=>stats.review.includes(w)).slice(0,Math.ceil(stats.count/5))
- deck=shuffle([...new Set([...review,...sorted])].slice(0,stats.count))
+ // Keep the order across race boundaries, even when the pool is smaller
+ // than two races. Only completed words move to the back of the queue.
+ const eligible=new Set(pool)
+ const completed=stats.recent.filter(key=>eligible.has(key))
+ const seen=new Set(completed)
+ const unseen=shuffle(pool.filter(key=>!seen.has(key)))
+ deck=unseen.concat(completed).slice(0,stats.count)
  n=i=good=attempts=roundKeys=0
  locked=miss=false
  phase='ready'
