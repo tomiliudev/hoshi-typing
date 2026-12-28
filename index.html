@@ -128,6 +128,25 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 #letters.phrase{gap:1px}
 #letters.phrase span{min-width:0}
 @media(max-width:500px){#word{font-size:18px}}
+#bossPanel{border:1px solid #ffb64e;border-radius:12px;padding:8px;background:linear-gradient(120deg,#551743,#261b48);margin:6px auto;font-size:clamp(13px,2vw,17px)}
+#bossText{display:block;color:#ffe696}
+#bossPanel button,#rematches button{margin:5px 3px;padding:6px 12px;font-size:14px}
+#retryBoss{background:#ffdc66;color:#2b173c}
+#warning{position:absolute;z-index:4;inset:0;display:grid;place-content:center;background:linear-gradient(100deg,#35081df2,#9f1b38f7,#2b1036f2);color:white;pointer-events:none;border-block:9px solid transparent;border-image:repeating-linear-gradient(115deg,#ffcf4c 0 15px,#27112a 15px 30px) 9}
+#warning strong{font:bold italic clamp(28px,6vw,55px) monospace;color:#ffdf5c;letter-spacing:.1em;text-shadow:0 4px #64102c}
+#warning b{font-size:clamp(18px,3vw,26px)}
+#warning small{color:white}
+body.boss #road .lane:last-of-type{height:calc(var(--lane)*1.48);background:linear-gradient(95deg,#390f32,var(--rivalGlow),#321339)}
+body.boss #road .lane:last-of-type .runner{width:calc(var(--lane)*2.84);filter:drop-shadow(0 0 5px var(--rivalPaint))}
+body.boss .lane:last-of-type label{color:#ffe381}
+#rematches{margin:10px 0}
+#fleet .rare{background:linear-gradient(130deg,#5a2454,#242047);border-color:#e9ab56}
+@media(prefers-reduced-motion:no-preference){
+ #warning:not([hidden]) strong{animation:bossEnter .45s ease-out}
+ #warning:not([hidden]) b{animation:pop .6s}
+ #bossPanel.victory{animation:pop .6s}
+}
+@keyframes bossEnter{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
@@ -145,7 +164,8 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <div id="score"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
-<div id="road">
+<div id="bossPanel" hidden><b id="bossText" role="status"></b><button id="retryBoss" hidden></button><button id="skipBoss" hidden></button></div>
+<div id="road"><div id="warning" hidden><strong>⚠ WARNING</strong><b id="warningName"></b><small id="warningStyle"></small></div>
 <div id="banner"><b>START</b><b id="call">４だいで きょうそう！</b><b>GOAL 🏁</b></div>
 <article class="lane" style="--color:#ffaaa0"><label>▶ きみ</label>
 <div id="car" class="runner"><svg viewBox="0 0 140 64" aria-hidden="true">
@@ -171,7 +191,7 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <h3>さいきんの 7日かん</h3><div id="days"></div>
 <small>🏆 両方達成　🏎️ タイピング　⚔️ 算数　🌟 練習中　- お休み</small></details>
 <details name="records" id="collection" hidden><summary>🏎️ ガレージ</summary>
-<div id="nextCar"></div><div id="fleet"></div></details>
+<div id="rematches"></div><div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
 <div id="parentTabs" role="tablist">
 <button role="tab" id="scoresTab" aria-controls="scoresPane" aria-selected="true"></button>
@@ -868,6 +888,30 @@ const cars=[
  [15,(chinese?'银色X':'シルバーX'),'#dde6ff','#e8265d','M2 29L43 19Q65 -10 98 24L128 24L139 49H2Z'],
  [20,(chinese?'车王':'キング'),'#ffda45','#ef365e','M2 16L41 23Q65 -10 98 24L132 29L138 49H2Z']
 ]
+// Each five-level championship has a permanent prize ID, even after a reload.
+const profiles=[
+ ['ブレイズ','烈焰','🔥','#ff4c28','#ffec69',.65,.72,'フレアGT','火焰GT'],
+ ['アクア','海潮','🌊','#0bbce1','#d3ffff',-.62,.71,'ウェーブX','海浪X'],
+ ['ボルト','闪电','⚡','#ffda23','#562799',.15,.69,'スパーク','电光'],
+ ['ドラゴ','飞龙','🐲','#4cec8e','#192561',-.44,.68,'ドラゴンR','飞龙R'],
+ ['シャドウ','暗影','🌙','#aa6cff','#ffb7fe',.44,.67,'ムーンZ','月影Z'],
+ ['カイザー','帝王','👑','#ff9225','#fff2ca',-.15,.65,'ロイヤル','皇家GT']
+]
+const baseCars=cars.length
+stats.crowns??=[]
+function rivalFor(lv){
+ const id=lv/5-1,series=Math.floor(id/profiles.length)
+ const [ja,zh,icon,color,stripe,bias,factor,prize,cn]=profiles[id%profiles.length]
+ const suffix=series?' '+(series+1):''
+ const paint=series?'hsl('+((id*137)%360)+' 90% 62%)':color
+ const style=bias>.3?tr('スタートダッシュ！','起步冲刺！'):bias<-.3?tr('さいごに おいあげる！','后程加速！'):tr('とちゅうで ターボ！','中途加速！')
+ return {name:(chinese?zh:ja)+suffix,icon,paint,stripe,style,prize:(chinese?cn:prize)+suffix,
+  bias:bias/(1+series*.06),factor:Math.max(.56,factor-.012*series),shape:cars[1+id%6][4]}
+}
+function addPrize(lv){
+ const p=rivalFor(lv)
+ cars.push([0,'🏆 '+p.prize,p.paint,p.stripe,p.shape,lv])
+}
 const garage=el('garage')
 function dressCar(){
  const [lv,name,paint,stripe,shape]=cars[stats.vehicle]
@@ -876,7 +920,7 @@ function dressCar(){
  car.querySelector('#red stop:nth-child(2)').setAttribute('stop-color',paint)
  car.querySelector('#red stop:last-child').setAttribute('stop-color',paint)
  car.querySelector('path[stroke="#1c2649"]').nextElementSibling.setAttribute('fill',stripe)
- car.querySelector('text').textContent=lv===20?'♛':lv===1?'7':lv
+ car.querySelector('text').textContent=lv===0?'★':lv===20?'♛':lv===1?'7':lv
  car.title=name
  Array.from(el('fleet').children).forEach((card,index)=>{
   card.setAttribute('aria-pressed',String(index===stats.vehicle))
@@ -893,6 +937,7 @@ function updateGarage(){
   garage.add(option)
   const card=document.createElement('button')
   card.disabled=locked
+  if(!lv)card.className="rare"
   const preview=el('car').querySelector('svg').cloneNode(true)
   preview.querySelector('defs').remove()
   preview.querySelector('path[stroke="#5f1323"]').setAttribute('d',cars[index][4])
@@ -905,6 +950,7 @@ function updateGarage(){
   card.onclick=()=>{garage.value=index;garage.onchange()}
   el('fleet').append(card)
  })
+ renderRematches()
  garage.value=stats.vehicle
  dressCar()
 }
@@ -914,6 +960,7 @@ const daily=el('daily')
 let today,mission
 let page='home'
 const tr=(ja,zh)=>chinese?zh:ja
+stats.crowns.forEach(addPrize)
 const pref=stats.practice??={weights:[10,50,30,10,0,0,0],plus:'any',minus:'any',table:9,typing:0,math:30}
 const quest=stats.quest??={total:0,combo:0,records:{},missed:[],book:[],encounter:null}
 function stamped(m){
@@ -1155,11 +1202,67 @@ const stages=[
  [15,(chinese?'🌃 未来城市':'🌃 みらいとし'),'#37259a','#fa61db','#371864',1.15,.93],
  [20,(chinese?'🪐 太空':'🪐 うちゅう'),'#030824','#515aed','#161848',.95,.88]
 ]
-let boss,stage,elapsed,place,trackLength
+let boss,stage,elapsed,place,trackLength,challenger,warningTimeout
+let requestedBoss=0
+function renderRematches(){
+ const box=el('rematches')
+ box.replaceChildren()
+ for(let lv=5;lv<=level();lv+=5){
+  if(stats.crowns.includes(lv))continue
+  const button=document.createElement('button'),p=rivalFor(lv)
+  button.textContent=p.icon+' Lv.'+lv+' '+p.name+tr(' に いどむ',' 挑战')
+  button.onclick=()=>challengeBoss(lv)
+  box.append(button)
+ }
+ box.hidden=!box.childElementCount
+}
+function challengeBoss(lv){
+ if(page!=='race'||stats.crowns.includes(lv)||lv>level())return
+ if(phase==='running'&&!confirm(tr('今のレースをやめてボスに挑戦する？','结束本场比赛并挑战首领吗？')))return
+ if(mode.value===reviewKey)mode.value=defaultMode
+ el('collection').open=false
+ requestedBoss=lv
+ start()
+ el('scene').scrollIntoView?.({block:'nearest'})
+}
+function hideWarning(){
+ clearTimeout(warningTimeout)
+ el('warning').hidden=true
+}
+function showBoss(){
+ hideWarning()
+ el('bossPanel').hidden=!boss
+ el('bossPanel').classList.remove('victory')
+ el('retryBoss').hidden=true
+ el('skipBoss').hidden=true
+ if(!boss)return
+ const p=challenger
+ el('warningName').textContent=p.icon+' Lv.'+boss+' '+p.name
+ el('warningStyle').textContent=p.style
+ el('bossText').textContent=p.icon+' '+p.name+'　'+tr('１いで ゲット！','第一名奖励！')+' 🏎 '+p.prize
+ el('warning').hidden=false
+ warningTimeout=setTimeout(hideWarning,2000)
+}
+function bossResult(first){
+ if(first){
+  el('bossPanel').classList.add('victory')
+  el('bossText').textContent='🏆 '+challenger.prize+tr(' をゲット！ ガレージで のれるよ！',' 已解锁！去车库换车吧！')
+ }else{
+  el('bossText').textContent=challenger.icon+' '+challenger.name+tr(' に もういちど いどむ？',' 再挑战一次吗？')
+  el('retryBoss').textContent=tr('もういちど！','再挑战')
+  el('skipBoss').textContent=tr('ふつうのレースへ','普通比赛')
+  el('retryBoss').hidden=el('skipBoss').hidden=false
+ }
+}
+el('retryBoss').onclick=()=>challengeBoss(boss)
+el('skipBoss').onclick=()=>start()
 function prepareRace(){
  stage=stages.filter(row=>level()>=row[0]).pop()
  const milestone=level()%5===0?level():0
- boss=mode.value!==reviewKey&&milestone>stats.lastBoss?milestone:0
+ boss=mode.value===reviewKey?0:requestedBoss||(milestone>stats.lastBoss&&!stats.crowns.includes(milestone)?milestone:0)
+ requestedBoss=0
+ challenger=boss?rivalFor(boss):null
+ showBoss()
  document.body.classList.toggle('boss',!!boss)
  document.body.style.background='radial-gradient(ellipse at 50% 98%,'+stage[4]+',transparent 75%),linear-gradient(#10163e,'+stage[2]+')'
  const scene=el('scene')
@@ -1171,17 +1274,29 @@ function prepareRace(){
  el('stage').textContent=stage[1]+(boss?(chinese?'　👑 车王 Lv.':'　👑 ボス Lv.')+boss:'')
  el('condition').textContent=stats.run<=-3?(chinese?'🍀 辅助中':'🍀 おたすけ中'):stats.run>=2?'🔥 '+stats.run+(chinese?'连胜！':'れんしょう！'):(chinese?'等级 ':'レベル ')+level()
  const chief=rivals[2]
- chief.name=boss?(chinese?'车王':'キング'):(chinese?'小雷':'ライ')
+ chief.bias=challenger?.bias??-.62
+ chief.name=boss?challenger.name:(chinese?'小雷':'ライ')
  chief.car.parentElement.querySelector('label').textContent=chief.name
- chief.car.querySelector('text:last-child').textContent=boss?'👑':'🦁'
- chief.car.querySelector('[stroke="#5f1323"]').setAttribute('fill',boss?'#ff3997':chief.body)
+ chief.car.querySelector('text:last-child').textContent=boss?challenger.icon:'🦁'
+ chief.car.querySelector('[stroke="#5f1323"]').setAttribute('fill',challenger?.paint||chief.body)
+ const hull=chief.car.querySelector('[stroke="#5f1323"]')
+ hull.setAttribute('d',challenger?.shape||cars[0][4])
+ chief.car.querySelector('path[stroke="#1c2649"]').nextElementSibling.setAttribute('fill',challenger?.stripe||'#ffe677')
+ el('road').style.setProperty('--rivalPaint',challenger?.paint||chief.body)
+ el('road').style.setProperty('--rivalGlow',boss?'#95234e':'#43325d')
 }
 function recordRace(first){
  stats.run=first?Math.max(0,stats.run)+1:Math.min(0,stats.run)-1
  if(first)stats.wins++
  if(boss){
-  stats.lastBoss=boss
-  if(first)stats.bossWins++
+  stats.lastBoss=Math.max(stats.lastBoss,boss)
+  if(first&&!stats.crowns.includes(boss)){
+   stats.bossWins++
+   stats.crowns.push(boss)
+   addPrize(boss)
+   updateGarage()
+  }
+  bossResult(first)
  }
  save()
 }
@@ -1190,7 +1305,8 @@ function measureTrack(){
  trackLength=Math.max(0,el('car').parentElement.clientWidth-el('car').offsetWidth)
 }
 function locate(car,progress){
- car.style.transform='translateX('+progress*trackLength+'px)'
+ const extra=boss&&car===rivals[2].car?car.offsetWidth-el('car').offsetWidth:0
+ car.style.transform='translateX('+progress*(trackLength-extra)+'px)'
 }
 function standings(final=false){
  const player=course?position/course:0
@@ -1205,7 +1321,7 @@ function raceStep(){
  for(const r of rivals){
   const t=Math.min(1,elapsed/r.finish)
   // Positive bias sprints early. The periodic term creates short bursts.
-  const wave=.035*(Math.sin(4*Math.PI*t+r.offset)-Math.sin(r.offset))
+  const wave=(boss&&r===rivals[2]&&Math.abs(r.bias)<.3 ? .063 : .035)*(Math.sin(4*Math.PI*t+r.offset)-Math.sin(r.offset))
   r.progress=t===1?1:t+r.bias*t*(1-t)+wave*4*t*(1-t)
   locate(r.car,r.progress)
   r.car.style.setProperty('--trail',t<1&&Math.cos(4*Math.PI*t+r.offset)>.45?'26px':'0px')
@@ -1284,7 +1400,7 @@ function lose(){
  el('car').style.setProperty('--trail','0px')
  el('result').textContent=(chinese?'没赶上，还差':'まけ… あと ')+(course-good*15)+'m！'
  effect(280,70,.6)
- timer=setTimeout(start,2400)
+ if(!boss||reached())timer=setTimeout(start,2400)
 }
 function updateClock(){
  if(phase!=='running'||pausedAt!==null||locked)return
@@ -1304,6 +1420,7 @@ function start(){
  if(page!=='race'){updateGarage();report();renderHome();return}
  refreshDay()
  if(reached()||mission.rest){
+  requestedBoss=0
   phase='rest'
   syncMusic()
   window.cancelAnimationFrame?.(frame)
@@ -1348,7 +1465,7 @@ function start(){
  budget=remaining=base*(help?1.2:1)
  for(const r of rivals){
   const pace=auto?stage[6]:1
-  const factor=boss&&r===rivals[2] ? .68:.80+Math.random()*.34
+  const factor=boss&&r===rivals[2] ? challenger.factor:.80+Math.random()*.34
   r.finish=base*pace*factor*(help?1.22:1-challenge)
   r.offset=Math.random()*Math.PI*2
   r.progress=0
@@ -1418,20 +1535,28 @@ function draw(){
   if(reached()){
    el('hint').textContent=(chinese?'🏆 今日任务完成！':'🏆 きょうの ミッション クリア！')
    el('play').disabled=true
-   timer=setTimeout(start,1200)
+   timer=setTimeout(start,boss?2700:1200)
+  }else if(boss&&place!==1){
+   el('play').disabled=true
+   el('hint').textContent=tr('ガレージからも ちょうせんできるよ！','也可以从车库再次挑战！')
   }else if(completedReview){
    el('word').textContent=(chinese?'🏆 复习完成！':'🏆 ふくしゅう かんりょう！')
   }else{
    el('hint').textContent+=(chinese?'　准备下一场！':'　つぎに すすむよ！')
-   timer=setTimeout(start,2400)
+   timer=setTimeout(start,boss?3500:2400)
   }
  }
 }
-const bgm=el('bgm')
-bgm.volume=.38
+const normalMusic=el('bgm'),bossMusic=new Audio('BossRush.mp3')
+bossMusic.loop=true
+normalMusic.volume=.38
+bossMusic.volume=.34
 let musicEnabled=true
 function syncMusic(){
  syncQuestMusic()
+ const bgm=boss?bossMusic:normalMusic
+ const silent=boss?normalMusic:bossMusic
+ if(!silent.paused)silent.pause()
  if(page!=='race'||!musicEnabled||phase!=='running'||pausedAt!==null){
   if(!bgm.paused)bgm.pause()
   return
@@ -1455,6 +1580,7 @@ function type(c){
  refreshDay()
  if(pausedAt!==null||locked||n===deck.length||phase==='lost')return
  if(phase==='ready'){
+  hideWarning()
   phase='running'
  syncMusic()
   started=lastTick=performance.now()
@@ -1604,6 +1730,8 @@ el('resetLevel').onclick=()=>{
  }
  if(!accepted)return
  stats.total=stats.lastBoss=stats.run=stats.vehicle=0
+ stats.crowns=[]
+ cars.length=baseCars
  mode.value=defaultMode
  start()
  el('resetStatus').textContent=(chinese?'已重置到等级1。':'レベル1に戻しました。')
