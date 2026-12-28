@@ -4,13 +4,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 90%,#5241a4,transparent 75%),linear-gradient(#10163e,#242566);color:white;font: bold 18px "Hiragino Maru Gothic ProN",sans-serif;min-height:100vh;text-align:center}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle,#fffb 1px,transparent 1.7px) 0 0/107px 87px,radial-gradient(circle,#b6ceff88 1px,transparent 2px) 34px 16px/73px 121px;z-index:-1}
-main{width:min(94%,900px);margin:auto;padding:3vh 0}header,nav,.row{display:flex;align-items:center;justify-content:center;gap:8px}header{justify-content:space-between}h1{font-size:clamp(16px,3vw,26px);margin:0}button,select{cursor:pointer;color:inherit;background:#30366d;border:1px solid #ffffff36;border-radius:22px;font:inherit;padding:9px 16px;font-size:15px}button:hover,select:hover{filter:brightness(1.2)}nav{margin:3vh auto 1vh;gap:4px}nav button{background:transparent;border:none;color:#c4c9f8}nav .on,#again{background:#ffda64;color:#392957;box-shadow:0 4px #dc9046}
+main{width:min(94%,900px);margin:auto;padding:3vh 0}header,nav,.row{display:flex;align-items:center;justify-content:center;gap:8px}header{justify-content:space-between}h1{font-size:clamp(16px,3vw,26px);margin:0}button,select{cursor:pointer;color:inherit;background:#30366d;border:1px solid #ffffff36;border-radius:22px;font:inherit;padding:9px 16px;font-size:15px}button:hover,select:hover{filter:brightness(1.2)}nav{margin:3vh auto 1vh;gap:4px}nav button{background:transparent;border:none;color:#c4c9f8}nav .on{background:#ffda64;color:#392957;box-shadow:0 4px #dc9046}
 section{position:relative;isolation:isolate;padding:14px 0}svg{position:absolute;width:100%;height:100%;inset:0;z-index:-1}#stars{font:34px Arial;letter-spacing:7px;color:#8790cc}#stars b{color:#ffdf65;text-shadow:0 0 15px #ffa832}
 #word{font-size:29px;margin:14px 0}#letters{display:flex;justify-content:center;gap:6px;min-height:74px}span{font:900 clamp(24px,6vw,52px)/1.4 Arial;width:min(11vw,62px);background:#ffffff17;border-radius:14px;color:#c6cef8;align-self:center}.next{background:#ffdf66;color:#282257;box-shadow:0 5px #e99745;transform:translateY(-5px)}.done{color:#75eed6}
 #hint{color:#ffe99d;margin:18px 0 0;min-height:26px}
 #board{background:#111637a8;border:1px solid #ffffff30;border-radius:26px;padding:clamp(5px,2vw,20px);margin:1vh auto 18px;width:min(100%,800px)}
 .row{gap:min(.8vw,8px);margin:8px 0}.row button{width:9%;padding:0;height:clamp(34px,7.6vh,64px);font:900 clamp(14px,3vw,28px) Arial;background:#eff1ff;color:#343565;border-radius:11px;box-shadow:0 5px #9aa3d3}.row .lit{background:#ffdf66;box-shadow:0 5px #e99745,0 0 22px #ffe37399;transform:translateY(-3px)}
-small{color:#ced1ff;font-size:14px}#again{margin:12px;padding:12px 26px;font-size:19px}
+small{color:#ced1ff;font-size:14px}
 @media(max-width:600px){button,select{font-size:12px;padding:8px}svg{opacity:.55}#word{font-size:22px}#letters{min-height:54px}#hint{font-size:15px}}
 nav{flex-wrap:wrap;gap:9px;margin:16px 0}select{max-width:49%;background:#363d79}#score,#notice{font-size:14px;color:#ffdf87}
 #stars{font-size:22px;letter-spacing:2px}#letters{gap:3px;max-width:96%;margin:auto}
@@ -23,7 +23,7 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 </style>
 <main>
 <header><h1>🌟 ほしあつめタイピング</h1><button id="sound">♪ おと OFF</button></header>
-<nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">スタート</button></nav>
+<nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
 <section>
 <svg viewBox="0 0 900 260" aria-hidden="true">
@@ -43,7 +43,6 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 <path d="M-26 53H26" stroke="#a6afe3" stroke-width="10"/>
 </g></svg>
 <div id="stars"></div><div id="word"></div><div id="letters"></div>
-<button hidden id="again">もういちど あそぶ</button>
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
 <small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
@@ -456,7 +455,9 @@ function shuffle(a){
  }
  return a
 }
+let pausedAt=null
 function start(){
+ pausedAt=null
  clearTimeout(timer)
  stats.course=mode.selectedIndex
  stats.count=Number(count.value)
@@ -479,7 +480,10 @@ function draw(){
  const w=deck[n],s=end?'':all[w]
  const done=n+Number(locked)
  el('stars').innerHTML=done+' / '+deck.length+'　<b>'+'★'.repeat(done)+'</b>'+'☆'.repeat(deck.length-done)
- el('again').hidden=!end||!n
+ const completedReview=end&&mode.value==='🔁 ふくしゅう'&&!stats.review.length
+ el('play').hidden=completedReview
+ el('play').disabled=locked
+ el('play').textContent=pausedAt===null?'おやすみ':'つづける'
  const box=el('letters')
  box.style.display=end?'none':'flex'
  box.style.setProperty('--size',Math.max(6,s.length))
@@ -488,9 +492,19 @@ function draw(){
  box.innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
  for(const c in keys)keys[c].classList.toggle('lit',!locked&&s[i]===c)
  el('hint').textContent=end?(n?'せいかくさ '+Math.round(100*good/attempts)+'%　'+(unlock||'クリア！'):'ほかの コースを えらぼう！'):locked?(stats.total%20===0?unlock:'すごい！ ほしを ゲット！'):s[i]+' を おそう！'
+ if(pausedAt!==null){
+  el('hint').textContent='ひとやすみ。「つづける」で はじめよう！'
+ }else if(end&&n){
+  if(completedReview){
+   el('word').textContent='🏆 ふくしゅう かんりょう！'
+  }else{
+   el('hint').textContent+='　つぎに すすむよ！'
+   timer=setTimeout(start,1800)
+  }
+ }
 }
 function type(c){
- if(locked||n===deck.length)return
+ if(pausedAt!==null||locked||n===deck.length)return
  const w=deck[n],s=all[w]
  attempts++;roundKeys++
  if(c!==s[i]){
@@ -533,7 +547,17 @@ document.addEventListener('keydown',e=>{
   type(e.code==='Minus'?'-':e.code.slice(-1))
  }
 })
-mode.onchange=count.onchange=el('play').onclick=el('again').onclick=start
+mode.onchange=count.onchange=start
+el('play').onclick=()=>{
+ if(pausedAt===null){
+  clearTimeout(timer)
+  pausedAt=performance.now()
+ }else{
+  started+=performance.now()-pausedAt
+  pausedAt=null
+ }
+ draw()
+}
 el('sound').onclick=()=>{
  if(audio){audio.close();audio=null}else audio=new AudioContext()
  el('sound').textContent='♪ おと '+(audio?'ON':'OFF')
