@@ -125,11 +125,14 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 #ui,#subject{max-width:none;font-size:14px;padding:7px 9px}
 #word{overflow-wrap:anywhere}
 @media(max-width:640px){header{flex-wrap:wrap;justify-content:center}#ui,#subject{font-size:12px}}
+#letters.phrase{gap:1px}
+#letters.phrase span{min-width:0}
+@media(max-width:500px){#word{font-size:18px}}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
 <header><h1>🏎️ ほしあつめレース</h1><aside><select id="ui" aria-label="表示言語 / 界面语言"><option value="ja">日本語</option><option value="zh">简体中文</option></select><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
-<nav><select id="subject" aria-label="練習する言語"><option value="ja">日本語・ローマ字</option><option value="en">英単語</option><option value="zh">中国語・拼音</option></select><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
+<nav><select id="subject" aria-label="練習する言語"><option value="ja">日本語・ローマ字</option><option value="en">英語</option><option value="zh">中国語・拼音</option></select><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
 <div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
 <div id="prizeLine"></div>
 <dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
@@ -556,112 +559,180 @@ ui.onchange=()=>{
  try{localStorage.setItem('hoshi-ui',ui.value)}catch{}
  location.replace(url.href)
 }
-const vocab=[["cat", "ねこ", "猫", "māo", "MAO"],
-["dog", "いぬ", "狗", "gǒu", "GOU"],
-["bear", "くま", "熊", "xióng", "XIONG"],
-["rabbit", "うさぎ", "兔子", "tù zi", "TUZI"],
-["panda", "パンダ", "熊猫", "xióng māo", "XIONGMAO"],
-["tiger", "とら", "老虎", "lǎo hǔ", "LAOHU"],
-["lion", "ライオン", "狮子", "shī zi", "SHIZI"],
-["bird", "とり", "鸟", "niǎo", "NIAO"],
-["fish", "さかな", "鱼", "yú", "YU"],
-["horse", "うま", "马", "mǎ", "MA"],
-["cow", "うし", "牛", "niú", "NIU"],
-["duck", "あひる", "鸭子", "yā zi", "YAZI"],
-["elephant", "ぞう", "大象", "dà xiàng", "DAXIANG"],
-["monkey", "さる", "猴子", "hóu zi", "HOUZI"],
-["frog", "かえる", "青蛙", "qīng wā", "QINGWA"],
-["bee", "はち", "蜜蜂", "mì fēng", "MIFENG"],
-["pig", "ぶた", "猪", "zhū", "ZHU"],
-["sheep", "ひつじ", "绵羊", "mián yáng", "MIANYANG"],
-["mouse", "ねずみ", "老鼠", "lǎo shǔ", "LAOSHU"],
-["butterfly", "ちょうちょ", "蝴蝶", "hú dié", "HUDIE"],
-["apple", "りんご", "苹果", "píng guǒ", "PINGGUO"],
-["banana", "バナナ", "香蕉", "xiāng jiāo", "XIANGJIAO"],
-["grape", "ぶどう", "葡萄", "pú tao", "PUTAO"],
-["peach", "もも", "桃子", "táo zi", "TAOZI"],
-["orange", "オレンジ", "橙子", "chéng zi", "CHENGZI"],
-["pear", "なし", "梨", "lí", "LI"],
-["melon", "メロン", "甜瓜", "tián guā", "TIANGUA"],
-["bread", "パン", "面包", "miàn bāo", "MIANBAO"],
-["milk", "ぎゅうにゅう", "牛奶", "niú nǎi", "NIUNAI"],
-["water", "みず", "水", "shuǐ", "SHUI"],
-["juice", "ジュース", "果汁", "guǒ zhī", "GUOZHI"],
-["rice", "ごはん", "米饭", "mǐ fàn", "MIFAN"],
-["egg", "たまご", "鸡蛋", "jī dàn", "JIDAN"],
-["cake", "ケーキ", "蛋糕", "dàn gāo", "DANGAO"],
-["chicken", "とりにく", "鸡肉", "jī ròu", "JIROU"],
-["tomato", "トマト", "番茄", "fān qié", "FANQIE"],
-["carrot", "にんじん", "胡萝卜", "hú luó bo", "HULUOBO"],
-["noodles", "めん", "面条", "miàn tiáo", "MIANTIAO"],
-["soup", "スープ", "汤", "tāng", "TANG"],
-["strawberry", "いちご", "草莓", "cǎo méi", "CAOMEI"],
-["car", "くるま", "汽车", "qì chē", "QICHE"],
-["bus", "バス", "公交车", "gōng jiāo chē", "GONGJIAOCHE"],
-["train", "でんしゃ", "电车", "diàn chē", "DIANCHE"],
-["truck", "トラック", "卡车", "kǎ chē", "KACHE"],
-["bike", "じてんしゃ", "自行车", "zì xíng chē", "ZIXINGCHE"],
-["plane", "ひこうき", "飞机", "fēi jī", "FEIJI"],
-["ship", "ふね", "轮船", "lún chuán", "LUNCHUAN"],
-["rocket", "ロケット", "火箭", "huǒ jiàn", "HUOJIAN"],
-["race", "レース", "比赛", "bǐ sài", "BISAI"],
-["speed", "はやさ", "速度", "sù dù", "SUDU"],
-["road", "みち", "道路", "dào lù", "DAOLU"],
-["bridge", "はし", "桥", "qiáo", "QIAO"],
-["wheel", "しゃりん", "车轮", "chē lún", "CHELUN"],
-["tire", "タイヤ", "轮胎", "lún tāi", "LUNTAI"],
-["engine", "エンジン", "发动机", "fā dòng jī", "FADONGJI"],
-["driver", "うんてんしゅ", "司机", "sī jī", "SIJI"],
-["helmet", "ヘルメット", "头盔", "tóu kuī", "TOUKUI"],
-["flag", "はた", "旗子", "qí zi", "QIZI"],
-["start", "スタート", "起点", "qǐ diǎn", "QIDIAN"],
-["finish", "ゴール", "终点", "zhōng diǎn", "ZHONGDIAN"],
-["sun", "たいよう", "太阳", "tài yáng", "TAIYANG"],
-["moon", "つき", "月亮", "yuè liang", "YUELIANG"],
-["star", "ほし", "星星", "xīng xing", "XINGXING"],
-["sky", "そら", "天空", "tiān kōng", "TIANKONG"],
-["cloud", "くも", "云", "yún", "YUN"],
-["rain", "あめ", "雨", "yǔ", "YU"],
-["snow", "ゆき", "雪", "xuě", "XUE"],
-["wind", "かぜ", "风", "fēng", "FENG"],
-["tree", "き", "树", "shù", "SHU"],
-["flower", "はな", "花", "huā", "HUA"],
-["mountain", "やま", "山", "shān", "SHAN"],
-["river", "かわ", "河", "hé", "HE"],
-["sea", "うみ", "大海", "dà hǎi", "DAHAI"],
-["forest", "もり", "森林", "sēn lín", "SENLIN"],
-["rainbow", "にじ", "彩虹", "cǎi hóng", "CAIHONG"],
-["red", "あか", "红色", "hóng sè", "HONGSE"],
-["blue", "あお", "蓝色", "lán sè", "LANSE"],
-["green", "みどり", "绿色", "lǜ sè", "LVSE"],
-["yellow", "きいろ", "黄色", "huáng sè", "HUANGSE"],
-["white", "しろ", "白色", "bái sè", "BAISE"],
-["school", "がっこう", "学校", "xué xiào", "XUEXIAO"],
-["teacher", "せんせい", "老师", "lǎo shī", "LAOSHI"],
-["student", "がくせい", "学生", "xué sheng", "XUESHENG"],
-["book", "ほん", "书", "shū", "SHU"],
-["pencil", "えんぴつ", "铅笔", "qiān bǐ", "QIANBI"],
-["desk", "つくえ", "书桌", "shū zhuō", "SHUZHUO"],
-["chair", "いす", "椅子", "yǐ zi", "YIZI"],
-["computer", "パソコン", "电脑", "diàn nǎo", "DIANNAO"],
-["keyboard", "キーボード", "键盘", "jiàn pán", "JIANPAN"],
-["music", "おんがく", "音乐", "yīn yuè", "YINYUE"],
-["ball", "ボール", "球", "qiú", "QIU"],
-["friend", "ともだち", "朋友", "péng you", "PENGYOU"],
-["family", "かぞく", "家人", "jiā rén", "JIAREN"],
-["mother", "おかあさん", "妈妈", "mā ma", "MAMA"],
-["father", "おとうさん", "爸爸", "bà ba", "BABA"],
-["hello", "こんにちは", "你好", "nǐ hǎo", "NIHAO"],
-["happy", "うれしい", "开心", "kāi xīn", "KAIXIN"],
-["smile", "えがお", "笑脸", "xiào liǎn", "XIAOLIAN"],
-["morning", "あさ", "早晨", "zǎo chén", "ZAOCHEN"],
-["night", "よる", "夜晚", "yè wǎn", "YEWAN"]]
+const vocabulary={
+ animals:[
+  ["cat", "ねこ", "猫", "māo", "MAO"],
+  ["dog", "いぬ", "狗", "gǒu", "GOU"],
+  ["bear", "くま", "熊", "xióng", "XIONG"],
+  ["rabbit", "うさぎ", "兔子", "tù zi", "TUZI"],
+  ["panda", "パンダ", "熊猫", "xióng māo", "XIONGMAO"],
+  ["tiger", "とら", "老虎", "lǎo hǔ", "LAOHU"],
+  ["lion", "ライオン", "狮子", "shī zi", "SHIZI"],
+  ["bird", "とり", "鸟", "niǎo", "NIAO"],
+  ["fish", "さかな", "鱼", "yú", "YU"],
+  ["horse", "うま", "马", "mǎ", "MA"],
+  ["cow", "うし", "牛", "niú", "NIU"],
+  ["duck", "あひる", "鸭子", "yā zi", "YAZI"],
+  ["elephant", "ぞう", "大象", "dà xiàng", "DAXIANG"],
+  ["monkey", "さる", "猴子", "hóu zi", "HOUZI"],
+  ["frog", "かえる", "青蛙", "qīng wā", "QINGWA"],
+  ["bee", "はち", "蜜蜂", "mì fēng", "MIFENG"],
+  ["pig", "ぶた", "猪", "zhū", "ZHU"],
+  ["sheep", "ひつじ", "绵羊", "mián yáng", "MIANYANG"],
+  ["mouse", "ねずみ", "老鼠", "lǎo shǔ", "LAOSHU"],
+  ["butterfly", "ちょうちょ", "蝴蝶", "hú dié", "HUDIE"]
+ ],
+ food:[
+  ["apple", "りんご", "苹果", "píng guǒ", "PINGGUO"],
+  ["banana", "バナナ", "香蕉", "xiāng jiāo", "XIANGJIAO"],
+  ["grape", "ぶどう", "葡萄", "pú tao", "PUTAO"],
+  ["peach", "もも", "桃子", "táo zi", "TAOZI"],
+  ["orange", "オレンジ", "橙子", "chéng zi", "CHENGZI"],
+  ["pear", "なし", "梨", "lí", "LI"],
+  ["melon", "メロン", "甜瓜", "tián guā", "TIANGUA"],
+  ["bread", "パン", "面包", "miàn bāo", "MIANBAO"],
+  ["milk", "ぎゅうにゅう", "牛奶", "niú nǎi", "NIUNAI"],
+  ["water", "みず", "水", "shuǐ", "SHUI"],
+  ["juice", "ジュース", "果汁", "guǒ zhī", "GUOZHI"],
+  ["rice", "ごはん", "米饭", "mǐ fàn", "MIFAN"],
+  ["egg", "たまご", "鸡蛋", "jī dàn", "JIDAN"],
+  ["cake", "ケーキ", "蛋糕", "dàn gāo", "DANGAO"],
+  ["chicken", "とりにく", "鸡肉", "jī ròu", "JIROU"],
+  ["tomato", "トマト", "番茄", "fān qié", "FANQIE"],
+  ["carrot", "にんじん", "胡萝卜", "hú luó bo", "HULUOBO"],
+  ["noodles", "めん", "面条", "miàn tiáo", "MIANTIAO"],
+  ["soup", "スープ", "汤", "tāng", "TANG"],
+  ["strawberry", "いちご", "草莓", "cǎo méi", "CAOMEI"]
+ ],
+ vehicles:[
+  ["car", "くるま", "汽车", "qì chē", "QICHE"],
+  ["bus", "バス", "公交车", "gōng jiāo chē", "GONGJIAOCHE"],
+  ["train", "でんしゃ", "电车", "diàn chē", "DIANCHE"],
+  ["truck", "トラック", "卡车", "kǎ chē", "KACHE"],
+  ["bike", "じてんしゃ", "自行车", "zì xíng chē", "ZIXINGCHE"],
+  ["plane", "ひこうき", "飞机", "fēi jī", "FEIJI"],
+  ["ship", "ふね", "轮船", "lún chuán", "LUNCHUAN"],
+  ["rocket", "ロケット", "火箭", "huǒ jiàn", "HUOJIAN"],
+  ["race", "レース", "比赛", "bǐ sài", "BISAI"],
+  ["speed", "はやさ", "速度", "sù dù", "SUDU"],
+  ["road", "みち", "道路", "dào lù", "DAOLU"],
+  ["bridge", "はし", "桥", "qiáo", "QIAO"],
+  ["wheel", "しゃりん", "车轮", "chē lún", "CHELUN"],
+  ["tire", "タイヤ", "轮胎", "lún tāi", "LUNTAI"],
+  ["engine", "エンジン", "发动机", "fā dòng jī", "FADONGJI"],
+  ["driver", "うんてんしゅ", "司机", "sī jī", "SIJI"],
+  ["helmet", "ヘルメット", "头盔", "tóu kuī", "TOUKUI"],
+  ["flag", "はた", "旗子", "qí zi", "QIZI"],
+  ["start", "スタート", "起点", "qǐ diǎn", "QIDIAN"],
+  ["finish", "ゴール", "终点", "zhōng diǎn", "ZHONGDIAN"]
+ ],
+ school:[
+  ["school", "がっこう", "学校", "xué xiào", "XUEXIAO"],
+  ["teacher", "せんせい", "老师", "lǎo shī", "LAOSHI"],
+  ["student", "がくせい", "学生", "xué sheng", "XUESHENG"],
+  ["book", "ほん", "书", "shū", "SHU"],
+  ["pencil", "えんぴつ", "铅笔", "qiān bǐ", "QIANBI"],
+  ["desk", "つくえ", "书桌", "shū zhuō", "SHUZHUO"],
+  ["chair", "いす", "椅子", "yǐ zi", "YIZI"],
+  ["computer", "パソコン", "电脑", "diàn nǎo", "DIANNAO"],
+  ["keyboard", "キーボード", "键盘", "jiàn pán", "JIANPAN"],
+  ["music", "おんがく", "音乐", "yīn yuè", "YINYUE"],
+  ["friend", "ともだち", "朋友", "péng you", "PENGYOU"],
+  ["pen", "ペン", "钢笔", "gāng bǐ", "GANGBI"],
+  ["eraser", "けしゴム", "橡皮", "xiàng pí", "XIANGPI"],
+  ["ruler", "じょうぎ", "尺子", "chǐ zi", "CHIZI"],
+  ["notebook", "ノート", "笔记本", "bǐ jì běn", "BIJIBEN"],
+  ["classroom", "きょうしつ", "教室", "jiào shì", "JIAOSHI"],
+  ["library", "としょかん", "图书馆", "tú shū guǎn", "TUSHUGUAN"],
+  ["homework", "しゅくだい", "作业", "zuò yè", "ZUOYE"],
+  ["blackboard", "こくばん", "黑板", "hēi bǎn", "HEIBAN"],
+  ["paper", "かみ", "纸", "zhǐ", "ZHI"]
+ ],
+ sports:[
+  ["ball", "ボール", "球", "qiú", "QIU"],
+  ["soccer", "サッカー", "足球", "zú qiú", "ZUQIU"],
+  ["baseball", "やきゅう", "棒球", "bàng qiú", "BANGQIU"],
+  ["basketball", "バスケットボール", "篮球", "lán qiú", "LANQIU"],
+  ["tennis", "テニス", "网球", "wǎng qiú", "WANGQIU"],
+  ["volleyball", "バレーボール", "排球", "pái qiú", "PAIQIU"],
+  ["swimming", "すいえい", "游泳", "yóu yǒng", "YOUYONG"],
+  ["running", "ランニング", "跑步", "pǎo bù", "PAOBU"],
+  ["skiing", "スキー", "滑雪", "huá xuě", "HUAXUE"],
+  ["skating", "スケート", "滑冰", "huá bīng", "HUABING"],
+  ["jump", "とぶ", "跳", "tiào", "TIAO"],
+  ["kick", "ける", "踢", "tī", "TI"],
+  ["throw", "なげる", "扔", "rēng", "RENG"],
+  ["catch", "うけとる", "接", "jiē", "JIE"],
+  ["team", "チーム", "队伍", "duì wu", "DUIWU"],
+  ["coach", "コーチ", "教练", "jiào liàn", "JIAOLIAN"],
+  ["medal", "メダル", "奖牌", "jiǎng pái", "JIANGPAI"],
+  ["champion", "チャンピオン", "冠军", "guàn jūn", "GUANJUN"],
+  ["racket", "ラケット", "球拍", "qiú pāi", "QIUPAI"],
+  ["badminton", "バドミントン", "羽毛球", "yǔ máo qiú", "YUMAOQIU"]
+ ],
+ nature:[
+  ["sun", "たいよう", "太阳", "tài yáng", "TAIYANG"],
+  ["moon", "つき", "月亮", "yuè liang", "YUELIANG"],
+  ["star", "ほし", "星星", "xīng xing", "XINGXING"],
+  ["sky", "そら", "天空", "tiān kōng", "TIANKONG"],
+  ["cloud", "くも", "云", "yún", "YUN"],
+  ["rain", "あめ", "雨", "yǔ", "YU"],
+  ["snow", "ゆき", "雪", "xuě", "XUE"],
+  ["wind", "かぜ", "风", "fēng", "FENG"],
+  ["tree", "き", "树", "shù", "SHU"],
+  ["flower", "はな", "花", "huā", "HUA"],
+  ["mountain", "やま", "山", "shān", "SHAN"],
+  ["river", "かわ", "河", "hé", "HE"],
+  ["sea", "うみ", "大海", "dà hǎi", "DAHAI"],
+  ["forest", "もり", "森林", "sēn lín", "SENLIN"],
+  ["rainbow", "にじ", "彩虹", "cǎi hóng", "CAIHONG"],
+  ["morning", "あさ", "早晨", "zǎo chén", "ZAOCHEN"],
+  ["night", "よる", "夜晚", "yè wǎn", "YEWAN"],
+  ["lake", "みずうみ", "湖", "hú", "HU"],
+  ["leaf", "はっぱ", "叶子", "yè zi", "YEZI"],
+  ["island", "しま", "岛", "dǎo", "DAO"]
+ ],
+ phrases:[
+  ["hello", "こんにちは", "你好", "nǐ hǎo", "NIHAO"],
+  ["good morning", "おはよう", "早上好", "zǎo shang hǎo", "ZAOSHANGHAO"],
+  ["good night", "おやすみ", "晚安", "wǎn ān", "WANAN"],
+  ["goodbye", "さようなら", "再见", "zài jiàn", "ZAIJIAN"],
+  ["thank you", "ありがとう", "谢谢", "xiè xie", "XIEXIE"],
+  ["sorry", "ごめんね", "对不起", "duì bu qǐ", "DUIBUQI"],
+  ["no problem", "だいじょうぶ", "没问题", "méi wèn tí", "MEIWENTI"],
+  ["see you", "またね", "回头见", "huí tóu jiàn", "HUITOUJIAN"],
+  ["see you tomorrow", "またあした", "明天见", "míng tiān jiàn", "MINGTIANJIAN"],
+  ["how are you", "げんきですか", "你好吗", "nǐ hǎo ma", "NIHAOMA"],
+  ["I am fine", "げんきだよ", "我很好", "wǒ hěn hǎo", "WOHENHAO"],
+  ["good job", "よくできたね", "做得好", "zuò de hǎo", "ZUODEHAO"],
+  ["well done", "すごいね", "真棒", "zhēn bàng", "ZHENBANG"],
+  ["come on", "がんばれ", "加油", "jiā yóu", "JIAYOU"],
+  ["welcome", "ようこそ", "欢迎", "huān yíng", "HUANYING"],
+  ["happy birthday", "おたんじょうびおめでとう", "生日快乐", "shēng rì kuài lè", "SHENGRIKUAILE"],
+  ["after you", "おさきにどうぞ", "您先请", "nín xiān qǐng", "NINXIANQING"],
+  ["be careful", "きをつけて", "小心", "xiǎo xīn", "XIAOXIN"],
+  ["I love you", "だいすきだよ", "我爱你", "wǒ ài nǐ", "WOAINI"],
+  ["my turn", "ぼくのばんだよ", "轮到我了", "lún dào wǒ le", "LUNDAOWOLE"]
+ ],
+ extra:[
+  ["red", "あか", "红色", "hóng sè", "HONGSE"],
+  ["blue", "あお", "蓝色", "lán sè", "LANSE"],
+  ["green", "みどり", "绿色", "lǜ sè", "LVSE"],
+  ["yellow", "きいろ", "黄色", "huáng sè", "HUANGSE"],
+  ["white", "しろ", "白色", "bái sè", "BAISE"],
+  ["family", "かぞく", "家人", "jiā rén", "JIAREN"],
+  ["mother", "おかあさん", "妈妈", "mā ma", "MAMA"],
+  ["father", "おとうさん", "爸爸", "bà ba", "BABA"],
+  ["happy", "うれしい", "开心", "kāi xīn", "KAIXIN"],
+  ["smile", "えがお", "笑脸", "xiào liǎn", "XIAOLIAN"]
+ ]
+}
 const words=Object.assign({},...Object.values(groups))
 const all={...words},prompts={}
 const banks={ja:words,en:{},zh:{}}
-for(const [en,ja,han,pinyin,code] of vocab){
+for(const [en,ja,han,pinyin,code] of Object.values(vocabulary).flat()){
  const e='en:'+en,z='zh:'+han
- banks.en[e]=all[e]=en.toUpperCase()
+ banks.en[e]=all[e]=en.replaceAll(' ','').toUpperCase()
  banks.zh[z]=all[z]=code
  prompts[e]=en+'　'+(chinese?han:ja)
  prompts[z]=han+'（'+pinyin+'）'+(chinese?'':'　'+ja)
@@ -679,17 +750,19 @@ function buildCourses(preferred){
  const limit=subject.value==='en'?4:5
  courses={mix:list,short:list.filter(k=>all[k].length<=limit),long:list.filter(k=>all[k].length>limit)}
  const labels=chinese?['🎲 随机','🌱 短词','🌳 长词']:['🎲 おまかせ','🌱 ことば','🌳 ながいことば']
- if(subject.value==='ja'){
-  categories.forEach((key,i)=>courses[key]=Object.keys(groups[key]))
-  labels.push(...(chinese?['🐶 动物','🍎 食物','🚗 交通','🏫 学校','⚽ 运动','🌏 自然','💬 问候和短句']:categories))
- }
+ const topics=['animals','food','vehicles','school','sports','nature','phrases']
+ categories.forEach((key,i)=>{
+  const items=vocabulary[topics[i]]
+  courses[key]=subject.value==='ja'?Object.keys(groups[key]):items.map(([en,,han])=>subject.value==='en'?'en:'+en:'zh:'+han)
+ })
+ labels.push(...(chinese?['🐶 动物','🍎 食物','🚗 交通','🏫 学校','⚽ 运动','🌏 自然','💬 问候和短句']:categories))
  courses.review=[]
  labels.push(chinese?'🔁 复习':'🔁 ふくしゅう')
  mode.replaceChildren()
  Object.keys(courses).forEach((key,i)=>mode.add(new Option(labels[i],key)))
  mode.value=Object.hasOwn(courses,preferred)?preferred:defaultMode
  el('guide').textContent=subject.value==='zh'?(chinese?'只输入拼音字母，不用空格和声调，ü 用 V。':'声調とスペースは入れず、ü は V で打とう！'):
- subject.value==='en'?(chinese?'输入英文单词，不用按 Shift。':'英語のつづりを うとう！ Shift はいらないよ'):(chinese?'按罗马字输入，长音「ー」用「-」。':'きいろの キーを おそう！ 「ー」は「-」だよ！')
+ subject.value==='en'?(chinese?'只输入英文字母，不用空格和 Shift。':'英語は スペースと Shift なしで うとう！'):(chinese?'按罗马字输入，长音「ー」用「-」。':'きいろの キーを おそう！ 「ー」は「-」だよ！')
 }
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
 let stats={prizes:{},missions:{},run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
@@ -700,7 +773,7 @@ if(chinese){
  "🏎️ ほしあつめレース": "🏎️ 星星赛车",
  "効果音 ON": "音效 ON",
  "日本語・ローマ字": "日语・罗马字",
- "英単語": "英语单词",
+ "英語": "英语",
  "中国語・拼音": "中文・拼音",
  "5もん": "5题",
  "10もん": "10题",
@@ -1295,6 +1368,7 @@ function draw(){
  const box=el('letters')
  box.style.display=end?'none':'flex'
  box.style.setProperty('--size',Math.max(6,s.length))
+ box.classList.toggle('phrase',s.length>11)
  box.classList.toggle('long',s.length>8)
  el('word').textContent=end?(n?(place===1?(chinese?'🏆 第1名！':'🏆 １い！'):place+(chinese?'名完赛！':'いで ゴール！')):(chinese?'🌟 没有待复习的题目':'🌟 ふくしゅうは ないよ')):(prompts[w]||w)
  box.innerHTML=[...s].map((c,k)=>'<span class="'+(k<i?'done':k===i?'next':'')+'">'+c+'</span>').join('')
@@ -1437,7 +1511,7 @@ document.addEventListener('keydown',e=>{
   type(e.code==='Minus'?'-':e.code.slice(-1))
  }
 })
-subject.onchange=()=>{buildCourses(defaultMode);start()}
+subject.onchange=()=>{buildCourses(mode.value===reviewKey?defaultMode:mode.value);start()}
 mode.onchange=count.onchange=start
 el('play').onclick=()=>{
  if(pausedAt===null){
