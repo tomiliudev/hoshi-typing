@@ -32,12 +32,49 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 }
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @keyframes pop{0%{scale:.9}45%{scale:1.1}100%{scale:1}}
+#fuel{display:flex;align-items:center;gap:10px;max-width:690px;margin:12px auto 4px;font-size:clamp(12px,2vw,16px);color:#a6ffec}
+#tank{flex:1;height:20px;background:#101436;border:2px solid #858ed2;border-radius:14px;overflow:hidden;position:relative}
+#tank:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(6.66667% - 2px),#11153688 0 6.66667%)}
+#fill{height:100%;background:linear-gradient(90deg,#25ccee,#65ffd2 55%,#fff06b);transition:width .16s;width:0}
+#boost{min-width:6em;color:#ffdf66}
+#fuel.hot #tank{box-shadow:0 0 16px #ffcc56;border-color:#ffe79a}
+#fuel.hot #fill{background:linear-gradient(90deg,#ff7973,#ffc249,#fff999)}
+#blast{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#blast i{position:absolute;left:var(--x);top:47%;font-style:normal;font-size:clamp(16px,3vw,32px);color:var(--color);animation:burst 1.6s ease-out both;animation-delay:var(--delay)}
+.launch #tank{box-shadow:0 0 20px #ffe553}
+.launch #fill{width:100%!important;background:linear-gradient(90deg,#fc72aa,#ffdc51,#64ffe5,#9b95ff)}
+.launch #boost{color:white;text-shadow:0 0 8px orange;animation:pop .5s}
+.launch #ship{animation:flight 1.9s both}
+@keyframes flight{
+ 12%{transform:translate(-16px,24px)}
+ 43%{transform:translate(190px,-360px)}
+ 44%{opacity:0}
+ 55%{opacity:0;transform:translate(-95px,335px)}
+ 68%{opacity:1}
+ 88%{transform:translate(8px,-14px)}
+ 100%{transform:translate(0,0)}
+}
+@keyframes burst{
+ 0%{transform:scale(.1);opacity:0}
+ 15%{opacity:1}
+ 100%{transform:translate(var(--dx),var(--dy)) rotate(210deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #blast{display:none}
+ .launch #ship{animation:quiet 1.9s}
+ .launch #boost{animation:none}
+ #fill{transition:none}
+}
+@keyframes quiet{from{opacity:1}to{opacity:1}}
 </style>
 <main>
 <header><h1>🌟 ほしあつめタイピング</h1><button id="sound" aria-pressed="true">♪ おと ON</button></header>
 <nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
-<section>
+<div id="fuel"><b>🚀 あと <em id="left"></em>こ</b>
+<div id="tank" role="meter" aria-label="ロケットの ねんりょう" aria-valuemin="0" aria-valuemax="15"><div id="fill"></div></div>
+<b id="boost"></b></div>
+<section><div id="blast" aria-hidden="true"></div>
 <svg viewBox="0 0 900 260" aria-hidden="true">
 <defs><linearGradient id="p" x2=".3" y2="1"><stop stop-color="#ffb8bb"/><stop offset="1" stop-color="#b05de8"/></linearGradient></defs>
 <g transform="translate(114 120) rotate(-22)">
@@ -45,7 +82,7 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 <circle r="65" fill="url(#p)"/><path d="M-103 0a103 24 0 0 0 206 0" fill="none" stroke="#ffda9a" stroke-width="13"/>
 <path d="M-38 -36Q-23 -52 0 -52" stroke="#ffded9" stroke-width="9" fill="none" stroke-linecap="round"/>
 </g>
-<g transform="translate(780 125) rotate(32)">
+<g id="ship"><g transform="translate(780 125) rotate(32)">
 <animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -9;0 0" dur="4s" repeatCount="indefinite"/>
 <path fill="#ff9856" d="M-20 50Q-19 90 0 114Q19 90 20 50"/><path fill="#fff683" d="M-12 50L0 92L12 50"/>
 <path fill="#fc637c" d="M-28 0Q-64 16 -55 70L0 35L55 70Q64 16 28 0"/>
@@ -53,11 +90,11 @@ summary{cursor:pointer;color:#ffe087}#history{font-weight:normal}#days{display:f
 <path fill="#ff6981" d="M0 -92Q-20 -75 -28 -52H28Q20 -75 0 -92"/>
 <circle r="25" fill="#838bd0"/><circle r="20" fill="#70e4ff"/><circle cx="-7" cy="-7" r="6" fill="white"/>
 <path d="M-26 53H26" stroke="#a6afe3" stroke-width="10"/>
-</g></svg>
+</g></g></svg>
 <div id="stars"></div><div id="word"></div><div id="letters"></div>
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
-<small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
+<small>🚀 つぎの キーを 2びょう いないに！ 3れんぞくで ＋2！</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details><summary>📅 スタンプ ・ 🎁 ごほうび ・ 📈 きろく</summary>
 <div id="days"></div><div id="gifts"></div><div id="history"></div>
 <small>きろくは このブラウザだけに のこるよ</small></details></main>
@@ -432,7 +469,7 @@ const all={...letters,...words}
 const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
 const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
-let stats={total:0,recent:[],review:[],days:{},course:0,count:5}
+let stats={fuel:0,flights:0,total:0,recent:[],review:[],days:{},course:0,count:5}
 function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
 try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
 function save(){
@@ -456,7 +493,7 @@ function report(){
   el('days').append(cell)
  }
  el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
- el('history').innerText='れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
+ el('history').innerText='🚀 はっしゃ '+stats.flights+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
  Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
 }
 let roundKeys,deck,n,i,locked,audio,timer,miss,good,attempts,started,unlock
@@ -468,7 +505,73 @@ function shuffle(a){
  return a
 }
 let pausedAt=null
+let streak=0,lastHit=-Infinity,comboTimer
+const capacity=15
+function meter(){
+ const launching=document.body.classList.contains('launch')
+ el('left').textContent=launching?0:capacity-stats.fuel
+ el('fill').style.width=100*stats.fuel/capacity+'%'
+ el('tank').setAttribute('aria-valuenow',launching?capacity:stats.fuel)
+ el('fuel').classList.toggle('hot',stats.fuel>=12)
+ el('boost').textContent=launching?'🚀 はっしゃ！':
+  streak&&streak%3===0?'🔥 ＋2！':streak?'⚡ '+streak+'れんぞく':stats.fuel>=12?'もうすこし！':'ためよう！'
+}
+function resetCombo(){
+ clearTimeout(comboTimer)
+ lastHit=-Infinity
+ streak=0
+ meter()
+}
+function launch(){
+ stats.flights++
+ document.body.classList.remove('launch')
+ const blast=el('blast')
+ blast.replaceChildren()
+ void blast.offsetWidth
+ document.body.classList.add('launch')
+ for(let j=0;j<48;j++){
+  const star=document.createElement('i')
+  const angle=j*Math.PI/12
+  const radius=55+Math.random()*85
+  star.textContent=j%3?'★':'✦'
+  star.style.setProperty('--x',j<24?'14%':'86%')
+  star.style.setProperty('--dx',Math.cos(angle)*radius+'px')
+  star.style.setProperty('--dy',Math.sin(angle)*radius+'px')
+  star.style.setProperty('--delay',Math.random()*.26+'s')
+  star.style.setProperty('--color',['#ffdc57','#ff84bc','#72fff4','#fff'][j%4])
+  blast.append(star)
+ }
+ if(audio){
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+  o.frequency.setValueAtTime(100,t)
+  o.frequency.exponentialRampToValueAtTime(1250,t+.65)
+  g.gain.setValueAtTime(.075,t)
+  g.gain.exponentialRampToValueAtTime(.001,t+.7)
+  o.connect(g).connect(audio.destination)
+  o.start();o.stop(t+.71)
+ }
+ report()
+}
+el('ship').addEventListener('animationend',()=>{
+ document.body.classList.remove('launch')
+ el('blast').replaceChildren()
+ meter()
+})
+function charge(){
+ const now=performance.now()
+ streak=now-lastHit<=2000?streak+1:1
+ lastHit=now
+ clearTimeout(comboTimer)
+ comboTimer=setTimeout(resetCombo,2000)
+ stats.fuel+=streak%3===0?3:1
+ if(stats.fuel>=capacity){
+  stats.fuel-=capacity
+  launch()
+ }
+ meter()
+}
 function start(){
+ resetCombo()
  pausedAt=null
  clearTimeout(timer)
  stats.course=mode.selectedIndex
@@ -549,13 +652,16 @@ function type(c){
  }
  attempts++;roundKeys++
  if(c!==s[i]){
+  resetCombo()
   miss=true
   if(!stats.review.includes(w)){stats.review.push(w);save()}
   showMistake(c,s[i])
   return
  }
+ charge()
  good++
  locked=++i===s.length
+ if(!locked)save()
  if(locked){
   const r=stats.days[day(new Date())]??={n:0,keys:0,good:0,ms:0}
   r.n++
@@ -592,6 +698,7 @@ mode.onchange=count.onchange=start
 el('play').onclick=()=>{
  if(pausedAt===null){
   clearTimeout(timer)
+  resetCombo()
   pausedAt=performance.now()
  }else{
   started+=performance.now()-pausedAt
