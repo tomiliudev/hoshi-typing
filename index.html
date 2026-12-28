@@ -57,12 +57,26 @@ main{padding:10px 0}nav{margin:8px auto}
 @media(prefers-reduced-motion:no-preference){#result:not(:empty){animation:pop .4s}}
 header aside{display:flex;gap:6px}header button{padding:7px 11px}
 @media(max-width:540px){header{flex-wrap:wrap;gap:6px}header button{font-size:11px;padding:6px}}
+#scene{position:relative;isolation:isolate;overflow:hidden;margin-top:6px;border-radius:14px 14px 0 0;background:linear-gradient(var(--sky),var(--light));display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:5px 10px;font-size:clamp(11px,2vw,15px)}
+#scene::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--land);clip-path:polygon(0 60%,8% 30%,15% 65%,25% 10%,32% 71%,43% 42%,51% 79%,64% 8%,72% 55%,84% 24%,90% 56%,100% 12%,100% 100%,0 100%)}
+#scene::after{content:attr(data-view);white-space:pre;position:absolute;inset:auto 0 0;font-size:25px;letter-spacing:8px;z-index:-1}
+#scene[data-track="4"]::before{clip-path:polygon(0 37%,10% 49%,20% 37%,30% 49%,40% 37%,50% 49%,60% 37%,70% 49%,80% 37%,90% 49%,100% 37%,100% 100%,0 100%)}
+#scene[data-track="15"]::before{clip-path:none;background:repeating-linear-gradient(90deg,#171640 0 15px,#484880 15px 24px);top:45%}
+#scene[data-track="20"]::before{clip-path:none;background:radial-gradient(white 1px,transparent 2px) 0 0/33px 18px}
+#scene b{padding:4px 9px;border-radius:12px;background:#111633dc}
+#panel{margin:0;border-radius:0}
+#garage{max-width:40%;font-size:13px}
+body.boss #scene{box-shadow:inset 0 0 0 3px #ffd353}
+body.boss #banner{background:linear-gradient(115deg,#fa566a,#ffd857)}
+body.boss .lane:last-of-type{background:linear-gradient(90deg,#5e254f,#932e47)}
+@media(max-width:620px){nav{gap:4px}nav select,#garage{font-size:11px;padding:6px 3px;max-width:38%}#scene{padding:4px;min-height:32px}#scene b{padding:3px 5px}}
 </style>
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
 <header><h1>🏎️ ほしあつめレース</h1><aside><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
-<nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><button class="on" id="play">おやすみ</button></nav>
+<nav><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
 <div id="score"></div><div id="notice"></div>
+<div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
 <div id="road">
 <div id="banner"><b>START</b><b id="call">４だいで きょうそう！</b><b>GOAL 🏁</b></div>
@@ -458,17 +472,51 @@ const all={...letters,...words}
 const byLength=short=>Object.fromEntries(Object.entries(words).filter(([,v])=> (v.length<=5)===short))
 const courses={'🔤 ひともじ':letters,'🌱 ことば':byLength(true),'🌳 ながいことば':byLength(false),'🎲 おまかせ':words,...groups,'🔁 ふくしゅう':{}}
 const mode=el('mode'), count=el('count'), storage='hoshi-progress-v2'
-let stats={wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
+let stats={run:0,lastBoss:0,bossWins:0,vehicle:0,wins:0,total:0,recent:[],review:[],days:{},course:0,count:5}
 function warn(){el('notice').textContent='きろくを ほぞんできないよ。このまま あそべるよ！'}
 try{Object.assign(stats,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
 function save(){
  try{localStorage.setItem(storage,JSON.stringify(stats))}catch{warn()}
 }
 for(const name in courses)mode.add(new Option(name,name))
-mode.selectedIndex=stats.course
+const adventure='🏆 ぼうけん'
+mode.add(new Option(adventure,adventure))
+mode.value=stats.raceMode&&[...mode.options].some(o=>o.value===stats.raceMode)?stats.raceMode:adventure
 count.value=stats.count
 const gifts=['🥚','🐣','🐥','🐰','🐼','🦊','🐬','🦄','🐲','👑']
 const level=()=>Math.floor(stats.total/20)+1
+const cars=[
+ [1,'レッド７','#ff3529','#ffdc54','M6 29L39 23Q65 -10 98 24L126 30L138 45L131 50H7Z'],
+ [3,'ミントターボ','#00e4b4','#152d57','M4 20L37 20Q65 -10 98 24L132 34L138 50H4Z'],
+ [5,'サンダー','#ffbc16','#1f103c','M3 25L43 21Q65 -10 98 24L138 41V50H4Z'],
+ [7,'ブルーGT','#419aff','#ffffff','M5 21L35 21L52 7H80L99 24L131 27L138 50H4Z'],
+ [10,'パンサー','#992bfd','#ff8de8','M3 19L41 22Q65 -10 98 24L136 38L139 50H4Z'],
+ [15,'シルバーX','#dde6ff','#e8265d','M2 29L43 19Q65 -10 98 24L128 24L139 49H2Z'],
+ [20,'キング','#ffda45','#ef365e','M2 16L41 23Q65 -10 98 24L132 29L138 49H2Z']
+]
+const garage=el('garage')
+function dressCar(){
+ const [lv,name,paint,stripe,shape]=cars[stats.vehicle]
+ const car=el('car')
+ car.querySelector('[stroke="#5f1323"]').setAttribute('d',shape)
+ car.querySelector('#red stop:nth-child(2)').setAttribute('stop-color',paint)
+ car.querySelector('#red stop:last-child').setAttribute('stop-color',paint)
+ car.querySelector('path[stroke="#1c2649"]').nextElementSibling.setAttribute('fill',stripe)
+ car.querySelector('text').textContent=lv===20?'♛':lv===1?'7':lv
+ car.title=name
+}
+function updateGarage(){
+ garage.replaceChildren()
+ cars.forEach(([lv,name],index)=>{
+  const locked=level()<lv
+  const option=new Option(locked?'🔒 Lv.'+lv+' '+name:'🏎 '+name,index)
+  option.disabled=locked
+  garage.add(option)
+ })
+ garage.value=stats.vehicle
+ dressCar()
+}
+garage.onchange=()=>{stats.vehicle=Number(garage.value);dressCar();save()}
 const day=d=>(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())
 function report(){
  const badge=gifts[Math.min(level()-1,gifts.length-1)]
@@ -482,7 +530,7 @@ function report(){
   el('days').append(cell)
  }
  el('gifts').textContent='20こずつ あつめよう！ '+gifts.map((g,k)=>k<level()?g:'🔒').join(' ')
- el('history').innerText='🏁 しょうり '+stats.wins+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
+ el('history').innerText='👑 ボスに '+stats.bossWins+'かい かったよ！\n🏁 しょうり '+stats.wins+'かい　れんしゅう '+Object.keys(stats.days).length+'日　ふくしゅう '+stats.review.length+'もん\n'+
  Object.entries(stats.days).slice(-7).reverse().map(([date,r])=>date+'　⭐ '+r.n+'　せいかくさ '+Math.round(100*r.good/r.keys)+'%　'+Math.round(60000*r.good/Math.max(1000,r.ms))+'文字/分').join('\n')
 }
 let roundKeys,deck,n,i,locked,audio,timer,miss,good,attempts,started,unlock
@@ -523,7 +571,47 @@ for(const [index,r] of rivals.entries()){
  lane.append(car)
  el('road').insertBefore(lane,el('result'))
 }
-let elapsed,place,trackLength
+const phrases=groups['💬あいさつ・ぶん']
+const vocabulary=Object.keys(words).filter(w=>!(w in phrases))
+const stages=[
+ [1,'🌱 そうげん','#1691c7','#abffdb','#268568',2.5,1.25,Object.keys(letters)],
+ [4,'🌊 うみべ','#1279dd','#ffd886','#088eaf',2.05,1.13,vocabulary.filter(w=>all[w].length<=4)],
+ [7,'🌵 さばく','#f16953','#fff079','#c96134',1.6,1.04,vocabulary.filter(w=>[5,6].includes(all[w].length))],
+ [10,'🌋 かざん','#571740','#ff732e','#462039',1.35,.98,vocabulary.filter(w=>all[w].length>=7)],
+ [15,'🌃 みらいとし','#37259a','#fa61db','#371864',1.15,.93,Object.keys(phrases).filter(w=>all[w].length>=8)],
+ [20,'🪐 うちゅう','#030824','#515aed','#161848',.95,.88,Object.keys(all)]
+]
+let boss,stage,elapsed,place,trackLength
+function prepareRace(){
+ stage=stages.filter(row=>level()>=row[0]).pop()
+ const milestone=level()%5===0?level():0
+ boss=mode.value===adventure&&milestone>stats.lastBoss?milestone:0
+ document.body.classList.toggle('boss',!!boss)
+ document.body.style.background='radial-gradient(ellipse at 50% 98%,'+stage[4]+',transparent 75%),linear-gradient(#10163e,'+stage[2]+')'
+ const scene=el('scene')
+ scene.dataset.track=stage[0]
+ scene.dataset.view=['🌲  🌳  🌼  🌲','🏝️  ⛵  🐬  🌊','🌵  🏜️  🌵  🌞','🌋  🔥  🪨  🌋','🏙️  🏢  🌃  🗼','🪐  ✨  🌙  ☄️'][stages.indexOf(stage)]
+ scene.style.setProperty('--sky',stage[2])
+ scene.style.setProperty('--light',stage[3])
+ scene.style.setProperty('--land',stage[4])
+ el('stage').textContent=stage[1]+(boss?'　👑 ボス Lv.'+boss:'')
+ el('condition').textContent=stats.run<=-3?'🍀 おたすけ中':stats.run>=2?'🔥 '+stats.run+'れんしょう！':mode.value===adventure?'🏆 ぼうけん':'フリーれんしゅう'
+ const chief=rivals[2]
+ chief.name=boss?'キング':'ライ'
+ chief.car.parentElement.querySelector('label').textContent=chief.name
+ chief.car.querySelector('text:last-child').textContent=boss?'👑':'🦁'
+ chief.car.querySelector('[stroke="#5f1323"]').setAttribute('fill',boss?'#ff3997':chief.body)
+}
+function recordRace(first){
+ stats.run=first?Math.max(0,stats.run)+1:Math.min(0,stats.run)-1
+ if(first)stats.wins++
+ if(boss){
+  stats.lastBoss=boss
+  if(first)stats.bossWins++
+ }
+ save()
+}
+
 function measureTrack(){
  trackLength=Math.max(0,el('car').parentElement.clientWidth-el('car').offsetWidth)
 }
@@ -573,7 +661,7 @@ function drive(now){
  el('speed').textContent=Math.round(speed)
  el('distance').textContent='あと '+Math.max(0,course-good*15)+'m'
  if(phase==='won'&&position===course){
-  el('result').textContent=place===1?'🏆 １い！ きみの かち！':'🏁 '+place+'いで ゴール！'
+  el('result').textContent=place===1?(boss?'👑 ボスに かった！':'🏆 １い！ きみの かち！'):'🏁 '+place+'いで ゴール！'
   el('speed').textContent='0'
   car.style.setProperty('--trail','0px')
   return
@@ -609,6 +697,7 @@ function effect(from,to,length){
 }
 function lose(){
  phase='lost'
+ recordRace(false)
  syncMusic()
  remaining=0
  paint()
@@ -644,11 +733,13 @@ function start(){
  el('result').textContent=''
  pausedAt=null
  clearTimeout(timer)
- stats.course=mode.selectedIndex
+ stats.raceMode=mode.value
+ prepareRace()
+ updateGarage()
  stats.count=Number(count.value)
  save()
  const reviewOnly=mode.value==='🔁 ふくしゅう'
- const pool=reviewOnly?stats.review.slice():Object.keys(courses[mode.value])
+ const pool=mode.value===adventure?stage[7].slice():reviewOnly?stats.review.slice():Object.keys(courses[mode.value])
  const recent=w=>stats.recent.indexOf(w)
  const sorted=shuffle(pool).sort((a,b)=>recent(a)-recent(b))
  const review=sorted.filter(w=>stats.review.includes(w)).slice(0,Math.ceil(stats.count/5))
@@ -663,9 +754,15 @@ function start(){
  move()
  streak=0
  previousSecond=null
- budget=remaining=Math.max(12,Math.ceil(course/10+deck.length))*1000
+ const help=stats.run<=-3
+ const challenge=stats.run>=2?Math.min(.16,(stats.run-1)*.04):0
+ const auto=mode.value===adventure
+ const base=Math.max(auto?8:12,Math.ceil(course/15*(auto?stage[5]:1.5)+deck.length))*1000
+ budget=remaining=base*(help?1.2:1)
  for(const r of rivals){
-  r.finish=budget*(.62+Math.random()*.52)
+  const pace=auto?stage[6]:1
+  const factor=boss&&r===rivals[2] ? .68:.80+Math.random()*.34
+  r.finish=base*pace*factor*(help?1.22:1-challenge)
   r.offset=Math.random()*Math.PI*2
   r.progress=0
   r.car.style.setProperty('--trail','0px')
@@ -812,7 +909,7 @@ function type(c){
    phase='won'
  syncMusic()
    standings(true)
-   if(place===1)stats.wins++
+   recordRace(place===1)
    el('call').textContent='きみは '+place+'い！'
    document.body.classList.remove('danger')
    document.body.classList.add('safe')
@@ -822,7 +919,14 @@ function type(c){
   }
   stats.recent=stats.recent.filter(v=>v!==w).concat(w)
   if(!miss)stats.review=stats.review.filter(v=>v!==w)
-  if(stats.total%20===0)unlock='レベルアップ！ '+(gifts[level()-1]||'⭐')
+  if(stats.total%20===0){
+   const newCar=cars.findIndex(c=>c[0]===level())
+   if(newCar>=0){
+    stats.vehicle=newCar
+    updateGarage()
+   }
+   unlock=newCar>=0?'🏎 '+cars[newCar][1]+' ゲット！':'レベルアップ！ '+(gifts[level()-1]||'⭐')
+  }
   save()
   report()
   if(phase==='won')move()
@@ -866,17 +970,16 @@ el('play').onclick=()=>{
 }
 el('resetLevel').onclick=()=>{
  const before=performance.now()
- const accepted=window.confirm('レベルを 1 に もどす？\n星は 0こ、ごほうびは 🥚 からになります。\n勝利回数・スタンプ・練習記録・復習リストは残ります。')
+ const accepted=window.confirm('レベルを 1 に もどす？\n星は 0こ、車とごほうびは最初に戻り、レースをやり直します。\n勝利回数・スタンプ・練習記録・復習リストは残ります。')
  if(pausedAt===null&&phase==='running'&&!locked){
   const elapsed=performance.now()-before
   started+=elapsed
   lastTick+=elapsed
  }
  if(!accepted)return
- stats.total=0
- unlock=''
- save()
- report()
+ stats.total=stats.lastBoss=stats.run=stats.vehicle=0
+ mode.value=adventure
+ start()
  el('resetStatus').textContent='🥚 レベル 1 に もどしたよ！'
  if(el('hint').textContent.includes('レベルアップ'))el('hint').textContent='レベル 1 から スタート！'
 }
