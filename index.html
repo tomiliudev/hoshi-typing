@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ほしあつめレース</title>
+<link rel="stylesheet" href="quest.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 90%,#5241a4,transparent 75%),linear-gradient(#10163e,#242566);color:white;font: bold 18px "Hiragino Maru Gothic ProN",sans-serif;min-height:100vh;text-align:center}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle,#fffb 1px,transparent 1.7px) 0 0/107px 87px,radial-gradient(circle,#b6ceff88 1px,transparent 2px) 34px 16px/73px 121px;z-index:-1}
@@ -132,13 +133,17 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <audio id="bgm" src="StarCircuit.mp3" loop preload="auto"></audio>
 <main>
 <header><h1>🏎️ ほしあつめレース</h1><aside><select id="ui" aria-label="表示言語 / 界面语言"><option value="ja">日本語</option><option value="zh">简体中文</option></select><button id="music" aria-pressed="true">♫ BGM ON</button><button id="sound" aria-pressed="true">効果音 ON</button></aside></header>
+<button id="homeBtn" hidden>🏠</button>
+<div id="notice"></div><div id="prizeLine"></div><div id="home"></div>
+<div id="quest" hidden></div>
+<div id="race" hidden>
 <nav><select id="subject" aria-label="練習する言語"><option value="ja">日本語・ローマ字</option><option value="en">英語</option><option value="zh">中国語・拼音</option></select><select id="mode" aria-label="コース"></select><select id="count" aria-label="もんだいの かず"><option value="5">5もん</option><option value="10">10もん</option><option value="20">20もん</option></select><select id="garage" aria-label="くるまを えらぶ"></select><button class="on" id="play">おやすみ</button></nav>
 <div id="mission"><b id="missionTitle">🎯 きょうのミッション</b><progress id="meter" aria-label="きょうの もじすう"></progress><b id="amount"></b></div>
-<div id="prizeLine"></div>
+
 <dialog id="daily" aria-labelledby="dailyTitle"><div style="font-size:42px">🎊 🏆 🎊</div>
 <h2 id="dailyTitle">ミッション クリア！</h2><p id="summary"></p><p id="dailyPrize"></p>
 <button id="stopDay" autofocus>きょうは おしまい</button><button id="extra">もっと あそぶ</button><br><button type="button" id="resetFinished" style="font-size:12px">保護者用・今日のミッションをリセット</button></dialog>
-<div id="score"></div><div id="notice"></div>
+<div id="score"></div>
 <div id="scene"><b id="stage"></b><b id="condition"></b></div>
 <div id="panel"><b id="rank"></b><b id="clock" role="timer"></b><b><strong id="speed">0</strong> km/h</b><b id="distance"></b><b id="combo"></b></div>
 <div id="road">
@@ -159,16 +164,17 @@ header aside{align-items:center;flex-wrap:wrap;justify-content:center}
 <p id="hint" aria-live="polite"></p></section>
 <div id="board"></div>
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small><b id="guide"></b></small>
+</div>
 <details name="records" id="stamps"><summary>📅 スタンプカード</summary>
 <div id="cardNav"><button id="prevCard">◀ まえ</button><b id="cardNumber"></b><button id="nextCard">つぎ ▶</button></div>
 <div id="cardPrize"></div><div id="cardGrid"></div>
 <div id="missionLog"></div><small>1日 1こ。おやすみしても スタンプは へらないよ！</small>
 <h3>さいきんの 7日かん</h3><div id="days"></div>
-<small>🏆 ミッションたっせい　🌟 れんしゅう　- おやすみ</small></details>
+<small>🏆 両方達成　🏎️ タイピング　⚔️ 算数　🌟 練習中　- お休み</small></details>
 <details name="records" id="collection"><summary>🏎️ ガレージ</summary>
 <div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
-<div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
+<div id="settings"></div><div id="rewardBox"><h3>🎁 30日ごとのプレゼント</h3>
 <label>カード <select id="rewardPage"></select></label>
 <form id="rewardForm"><input id="rewardName" aria-label="プレゼントの名前" maxlength="40" required placeholder="例：いっしょにカートにのる"><button>保存</button></form>
 <div id="rewardStatus" role="status"></div><button id="handed" type="button">渡したことを記録</button>
@@ -792,7 +798,7 @@ if(chinese){
  "つぎ ▶": "下一张 ▶",
  "1日 1こ。おやすみしても スタンプは へらないよ！": "每天一枚，休息也不会减少！",
  "さいきんの 7日かん": "最近7天",
- "🏆 ミッションたっせい　🌟 れんしゅう　- おやすみ": "🏆 完成任务　🌟 练习　- 休息",
+ "🏆 両方達成　🏎️ タイピング　⚔️ 算数　🌟 練習中　- お休み": "🏆 两项完成　🏎️ 打字　⚔️ 算术　🌟 练习中　- 休息",
  "🏎️ ガレージ": "🏎️ 车库",
  "📊 保護者向け": "📊 家长专区",
  "🎁 30日ごとのプレゼント": "🎁 每完成30天的礼物",
@@ -892,12 +898,28 @@ function updateGarage(){
  garage.value=stats.vehicle
  dressCar()
 }
-garage.onchange=()=>{stats.vehicle=Number(garage.value);dressCar();save()}
+garage.onchange=()=>{stats.vehicle=Number(garage.value);dressCar();save();if(page==='home')renderHome()}
 const day=d=>(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())
 const daily=el('daily')
 let today,mission
+let page='home'
+const tr=(ja,zh)=>chinese?zh:ja
+const pref=stats.practice??={weights:[10,50,30,10,0,0,0],plus:'any',minus:'any',table:9,typing:0,math:30}
+const quest=stats.quest??={total:0,combo:0,records:{},missed:[],book:[],encounter:null}
+function stamped(m){
+ return !!m && m.good>=m.goal && (m.legacy || (m.math||0)>=(m.mathGoal??30))
+}
+// Preserve earned stamps from the typing-only version once.
+for(const m of Object.values(stats.missions)){
+ if(m.mathGoal==null){
+  m.legacy=m.good>=m.goal
+  m.mathGoal=pref.math
+  m.math=0
+  m.rest=false
+ }
+}
 function completedDays(){
- return Object.values(stats.missions).filter(m=>m.good>=m.goal).length
+ return Object.values(stats.missions).filter(stamped).length
 }
 let shownCard=null
 const prizeSize=30
@@ -918,7 +940,7 @@ function rewardEditor(){
   (chinese?'还差':'達成まであと')+(page*30-completedDays())+(chinese?'天':'日')
 }
 function renderCards(reset=false){
- const dates=Object.keys(stats.missions).filter(k=>stats.missions[k].good>=stats.missions[k].goal)
+ const dates=Object.keys(stats.missions).filter(k=>stamped(stats.missions[k]))
   .sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}))
  const count=dates.length
  const current=Math.floor(count/prizeSize)+1
@@ -998,7 +1020,7 @@ function refreshDay(){
  // Count today's completed words from the previous version only on migration.
  const old=stats.days[today]
  mission=stats.missions[today]??={
-  goal:Math.min(250,150+10*Math.floor(completedDays()/5)),
+  goal:pref.typing||Math.min(250,150+10*Math.floor(completedDays()/5)),mathGoal:pref.math,math:0,
   good:old?.good||0,keys:old?.keys||0,done:false
  }
  if(daily.open)daily.close()
@@ -1008,8 +1030,8 @@ function refreshDay(){
 function checkDate(){
  if(today!==day(new Date())){
   refreshDay()
-  if(phase!=='running')start()
-  else report()
+  if(page==='race'&&phase==='running')report()
+  else navigate('home')
  }
 }
 function reached(){
@@ -1020,8 +1042,11 @@ function showDaily(){
  el('play').disabled=true
  const count=completedDays()
  el('summary').textContent=(chinese?'今天打对了':'きょうは ')+mission.good+(chinese?'个字母！\n准确率 ':'もじ うてたよ！\nせいかくさ ')+Math.round(100*mission.good/mission.keys)+'%　🏆 '+count+(chinese?'天！':'日 たっせい！')
- el('dailyTitle').textContent=mission.done?(chinese?'今天也很棒！':'きょうも がんばったね！'):(chinese?'任务完成！':'ミッション クリア！')
- el('stopDay').hidden=mission.done
+
+ el('dailyTitle').textContent=stamped(mission)?tr('🏆 ふたつとも クリア！','🏆 两项任务都完成了！'):tr('タイピング クリア！','打字任务完成！')
+ el('summary').textContent+='\n⚔️ '+mission.math+' / '+mission.mathGoal+tr('もん','题')
+ el('stopDay').textContent=stamped(mission)?tr('きょうは おしまい','今天就到这里'):tr('さんすうへ','去做算术')
+ el('stopDay').hidden=false
  if(!daily.open){
   daily.showModal()
   if(!mission.done)effect(550,1250,.4)
@@ -1031,10 +1056,10 @@ function showDaily(){
 daily.oncancel=e=>e.preventDefault()
 el('stopDay').onclick=()=>{
  mission.done=true
- mission.rest=true
+ mission.rest=false
  save()
- showDaily()
- el('extra').focus()
+ daily.close()
+ navigate(stamped(mission)?'home':'quest')
 }
 el('extra').onclick=()=>{
  mission.done=true
@@ -1053,7 +1078,7 @@ function report(){
   const d=new Date()
   d.setDate(d.getDate()-j)
   const cell=document.createElement('div')
-  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'-')
+  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stamped(stats.missions[day(d)])?'🏆':stats.missions[day(d)]?.math>=stats.missions[day(d)]?.mathGoal?'⚔️':stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏎️':stats.days[day(d)]||stats.missions[day(d)]?.math?'🌟':'-')
   el('days').append(cell)
  }
  renderCards()
@@ -1267,6 +1292,7 @@ function pulse(){
  if(phase==='running'&&!locked&&pausedAt===null)frame=window.requestAnimationFrame?.(pulse)
 }
 function start(){
+ if(page!=='race'){updateGarage();report();renderHome();return}
  refreshDay()
  if(reached()||mission.rest){
   phase='rest'
@@ -1396,7 +1422,8 @@ const bgm=el('bgm')
 bgm.volume=.38
 let musicEnabled=true
 function syncMusic(){
- if(!musicEnabled||phase!=='running'||pausedAt!==null){
+ syncQuestMusic()
+ if(page!=='race'||!musicEnabled||phase!=='running'||pausedAt!==null){
   if(!bgm.paused)bgm.pause()
   return
  }
@@ -1506,7 +1533,7 @@ function type(c){
  }
 }
 document.addEventListener('keydown',e=>{
- if(daily.open)return
+ if(page!=='race'||daily.open)return
  if(e.target?.tagName==='INPUT'||e.target?.isContentEditable)return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(/^Key[A-Z]$/.test(e.code)||e.code==='Minus'){
@@ -1537,7 +1564,7 @@ el('play').onclick=()=>{
 el('resetToday').onclick=el('resetFinished').onclick=()=>{
  checkDate()
  const before=performance.now()
- const accepted=window.confirm((chinese?'要把今天的任务进度清零吗？\n今天的完成标记也会取消，目标仍为':'今日のミッションを0文字に戻しますか？\n今日の達成マークも取り消します。目標は')+mission.goal+(chinese?'个字母。\n保留等级、练习成绩和此前的印章。':'文字のままです。\nレベル・練習成績・過去のスタンプは残ります。'))
+ const accepted=window.confirm(tr('今日のタイピングと算数の進み具合を両方リセットし、今日のスタンプを取り消しますか？ 練習成績は残ります。','重置今天的打字和算术进度，并取消今天的印章吗？练习成绩会保留。'))
  if(pausedAt===null&&phase==='running'&&!locked){
   const delay=performance.now()-before
   started+=delay
@@ -1545,7 +1572,7 @@ el('resetToday').onclick=el('resetFinished').onclick=()=>{
  }
  if(!accepted)return
  if(today!==day(new Date()))return checkDate()
- mission=stats.missions[today]={goal:mission.goal,good:0,keys:0,done:false,rest:false}
+ mission=stats.missions[today]={goal:mission.goal,good:0,keys:0,math:0,mathGoal:mission.mathGoal,done:false,rest:false}
  renderCards(true)
  save()
  renderMission()
@@ -1555,6 +1582,7 @@ el('resetToday').onclick=el('resetFinished').onclick=()=>{
   if(mode.value===reviewKey&&!poolForReview().length)mode.value=defaultMode
   start()
  }
+ navigate('home')
  el('resetStatus').textContent=(chinese?'今日任务已清零。':'今日のミッションを0文字に戻しました。')
 }
 el('resetLevel').onclick=()=>{
@@ -1578,7 +1606,10 @@ el('sound').onclick=()=>{
  el('sound').setAttribute('aria-pressed',String(soundEnabled))
  el('sound').textContent=(chinese?'音效 ':'効果音 ')+(soundEnabled?'ON':'OFF')
 }
-start()
+</script>
+<script src="quest.js"></script>
+<script>
+boot()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDate()})
 window.setInterval(checkDate,15000)
 </script></html>
