@@ -135,7 +135,7 @@ details[open] summary{color:#ffda64;border-bottom:1px solid #ffffff24;margin-bot
 <small>🏁 はやく うつと スピードアップ！　ミス −1びょう　3れんぞく ＋2びょう</small><br><small>きいろの キーを おそう！　「ー」は「-」だよ！　がめんを タッチしても あそべるよ</small>
 <details name="records" id="stamps"><summary>📅 スタンプカード</summary>
 <div id="missionLog"></div><div id="days"></div>
-<small>🏆 ミッションたっせい　🌟 れんしゅう　○ おやすみ</small></details>
+<small>🏆 ミッションたっせい　🌟 れんしゅう　- おやすみ</small></details>
 <details name="records" id="collection"><summary>🏎️ ガレージ</summary>
 <div id="nextCar"></div><div id="fleet"></div></details>
 <details name="records" id="parents"><summary>📊 保護者向け</summary>
@@ -655,7 +655,7 @@ function report(){
   const d=new Date()
   d.setDate(d.getDate()-j)
   const cell=document.createElement('div')
-  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'○')
+  cell.innerText=(d.getMonth()+1)+'/'+d.getDate()+'\n'+(stats.missions[day(d)]?.good>=stats.missions[day(d)]?.goal?'🏆':stats.days[day(d)]?'🌟':'-')
   el('days').append(cell)
  }
  el('missionLog').textContent='🏆 ミッション '+completedDays()+'日 たっせい！'
